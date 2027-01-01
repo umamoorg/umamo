@@ -54,4 +54,4 @@ fun looseEdgesOf(candidates: IntArray, indices: IntArray, vertexCount: Int): Int
  * @param Int vertexB Second vertex index.
  * @return Long Canonical edge key.
  */
-private fun edgeKeyOf(vertexA: Int, vertexB: Int): Long = (minOf(vertexA, vertexB).toLong() shl 32) or maxOf(vertexA, vertexB).toLong()
+internal fun edgeKeyOf(vertexA: Int, vertexB: Int): Long = (minOf(vertexA, vertexB).toLong() shl 32) or maxOf(vertexA, vertexB).toLong()

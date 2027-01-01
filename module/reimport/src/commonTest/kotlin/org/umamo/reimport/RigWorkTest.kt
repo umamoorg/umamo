@@ -20,6 +20,9 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.SourceLayerRef
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ObjectModifier
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -75,6 +78,7 @@ class RigWorkTest {
 		assertFalse(model(drawable("d")).tileCarriesNoRigWork(AtlasTileId("nope")), "a tile the model lacks")
 		assertFalse(model(drawable("d", mesh = null)).tileCarriesNoRigWork(tile), "no mesh")
 		assertFalse(model(drawable("d").copy(skin = SkinBinding(listOf(SkinInfluence(DeformerId("bone"), intArrayOf(0), floatArrayOf(1f), FloatArray(2)))))).tileCarriesNoRigWork(tile), "a skin")
+		assertFalse(model(drawable("d").copy(modifiers = listOf(ObjectModifier(ModifierId("m"), ModifierKindId("test.kind"), "m")))).tileCarriesNoRigWork(tile), "a modifier")
 		assertFalse(model(drawable("d").copy(parentDeformerId = DeformerId("warp"))).tileCarriesNoRigWork(tile), "a parent deformer")
 		assertFalse(model(drawable("d"), drawable("e").copy(parentDeformerId = DeformerId("warp"))).tileCarriesNoRigWork(tile), "one of two under a deformer")
 		assertFalse(model(drawable("d").copy(maskedBy = listOf(DrawableId("other")))).tileCarriesNoRigWork(tile), "a clip mask on it")

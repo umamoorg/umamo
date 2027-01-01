@@ -48,6 +48,7 @@ internal object UmaPuppetEntry {
 				UmaBlendLimit.serializer().descriptor.serialName to identityByStringKey("parameter"),
 				UmaGlue.serializer().descriptor.serialName to byKeyPair("meshA", "meshB"),
 				UmaSkinInfluence.serializer().descriptor.serialName to identityByStringKey("deformer"),
+				UmaModifier.serializer().descriptor.serialName to identityByStringKey("id"),
 				UmaMeshForm.serializer().descriptor.serialName to UmaListRule.Whole,
 				UmaDeformerForm.serializer().descriptor.serialName to UmaListRule.Whole,
 				UmaPartForm.serializer().descriptor.serialName to UmaListRule.Whole,

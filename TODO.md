@@ -21,7 +21,7 @@
 7.) Mirror - (Modifiers -> Generate -> Mirror)
 
 ### 0.8.0 Goals - March
-1.) Glue Editing - Anything that is not bones, leftover from 0.7.0 work. (Unplanned)
+1.) Glue Editing - docs/plan/glue-editing.md
 2.) BRUSH-7 - docs/plan/brush-tools.md
 3.) 3D Bones, Bones Part 2 - docs/plan/skeleton-system-2.md
 4.) Automatic File Backup (Unplanned)
@@ -61,6 +61,10 @@
 	* Create the 3D bone look from Blender's design.  I want to change it up to have a marker to determine which is the local rotation front side.
 	* What is the point of base angle if it changes angle in synchronization with it?
 	* Subdivide Bone
+
+## ktlint
+* Rule that class/interface named by the file come first in the file.
+* Rule to make "id" as "ID" and "ids" as "IDs".
 
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.

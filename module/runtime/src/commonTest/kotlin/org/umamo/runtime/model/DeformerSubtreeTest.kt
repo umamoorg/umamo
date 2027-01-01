@@ -54,6 +54,24 @@ class DeformerSubtreeTest {
 	}
 
 	@Test
+	fun ancestorsComeOnceAndAheadOfTheirChildren() {
+		fun idsFrom(ids: List<DeformerId>): List<DeformerId> = model().deformersWithAncestors(ids).map { deformer -> deformer.id }
+
+		assertEquals(listOf(rootId, childId, grandchildId), idsFrom(listOf(grandchildId)))
+		assertEquals(listOf(rootId, childId, siblingId, grandchildId), idsFrom(listOf(childId, siblingId, grandchildId, rootId)), "a shared ancestor joins once")
+		assertEquals(emptyList(), idsFrom(listOf(DeformerId("absent"))))
+	}
+
+	/** A parent cycle still hands over each deformer once, whichever member the walk starts at. */
+	@Test
+	fun aParentCycleEndsTheWalk() {
+		val looped = model().copy(deformers = listOf(warp(rootId, grandchildId), warp(childId, rootId), warp(grandchildId, childId)))
+
+		assertEquals(setOf(rootId, childId, grandchildId), looped.deformersWithAncestors(listOf(childId, rootId)).map { deformer -> deformer.id }.toSet())
+		assertEquals(3, looped.deformersWithAncestors(listOf(childId, rootId)).size)
+	}
+
+	@Test
 	fun excludesUnrelatedBranchesSoTheyStayValidParents() {
 		val forbidden = model().deformerSelfAndDescendants(rootId)
 		assertTrue(siblingId !in forbidden, "an unrelated deformer is a legal parent")

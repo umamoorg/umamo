@@ -577,6 +577,13 @@
 	<string name="history_weight_limit_total">ウェイトの合計数を制限</string>
 	<string name="history_weight_bind">ボーンに紐付け</string>
 	<string name="history_weight_automatic">ボーンから自動ウェイトを設定</string>
+	<string name="history_modifier_add">モディファイアーを追加</string>
+	<string name="history_modifier_remove">モディファイアーを削除</string>
+	<string name="history_modifier_rename">モディファイアー名を変更</string>
+	<string name="history_modifier_move">モディファイアーを移動</string>
+	<string name="history_modifier_viewport">ビューポートのモディファイアーを切り替え</string>
+	<string name="history_modifier_export">エクスポートのモディファイアーを切り替え</string>
+	<string name="history_modifier_setting">モディファイアーの設定を変更</string>
 	<string name="history_lattice_subdivide">格子を細分化</string>
 	<string name="history_deformer_add_warp">ワープデフォーマを追加</string>
 	<string name="history_deformer_add_bone">ボーンを追加</string>
@@ -1051,6 +1058,10 @@
 	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
 	<string name="notice_edit_bone_copy_needs_whole">ボーンをコピーするには、ヘッドとテールの両方を選択してください。</string>
 	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いていて、デフォルトのポーズではメッシュが描画されていないか、ボーンが届きません。最初か最後の頂点へのマージは実行できます。</string>
+	<!-- 細分化モディファイアーがメッシュをそのままにした理由。%1$s は頂点数。 -->
+	<string name="notice_modifier_subdivide_too_many_vertices">メッシュの頂点数が%1$sを超えます。</string>
+	<string name="notice_modifier_subdivide_too_many_vertices_together">メッシュの頂点数の合計が%1$sを超えます。</string>
+	<string name="notice_modifier_subdivide_out_of_reach">異なるボーンにウェイト付けされた頂点を結ぶ辺でウェイトを計算できません。デフォルトのポーズでメッシュが描画されていないか、ボーンが届いていません。</string>
 	<plurals name="notice_edit_bone_children_moved">
 		<item quantity="other">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</item>
 	</plurals>

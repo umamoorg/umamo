@@ -52,6 +52,9 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ObjectModifier
 
 private const val PART_BLEND_SHAPES_NOT_CARRIED = "the CMO3 import does not ingest a part's morph targets and no CMO3 lowering writes them"
 
@@ -59,6 +62,8 @@ private const val PART_FORM_NOT_CARRIED = "a form of a part's blend shape, which
 
 private const val DEFORMER_ENABLED_NOT_CARRIED =
 	"a MOC3-only flag (MOC3 §5.6 s14) with no CMO3 field; every corpus deformer sets it, and its meaning is unpinned"
+
+private const val MODIFIERS_NOT_CARRIED = "no Cubism format has modifiers, and an export writes the model with them already applied"
 
 /**
  * A copy of the array with its first component moved, for an edit that must change an array's content.
@@ -74,18 +79,22 @@ private fun opacityTrack(): ChannelGrids =
 		mapOf(FormChannel.OPACITY to KeyformGrid(listOf(KeyformAxis(ParameterId("ParamX"), floatArrayOf(0f))), listOf(KeyformCell(intArrayOf(0), ChannelValue.Scalar(0.25f) as ChannelValue)))),
 	)
 
+/** Returns a single-element modifier list for diff-coverage edits. */
+private fun oneModifier(): List<ObjectModifier> = listOf(ObjectModifier(ModifierId("modifier"), ModifierKindId("test.kind"), "Modifier"))
+
 /**
  * A deformer with the properties [Deformer] declares replaced, whichever kind it is.  Exhaustive over the sealed
  * type, so a new deformer kind fails to compile here until it has a table.
  *
- * @param DeformerId   id           The id.
- * @param String       name         The name.
- * @param DeformerId?  parent       The parent deformer.
- * @param PartId?      partId       The owning part.
- * @param ChannelGrids channelGrids The channel tracks.
- * @param Boolean      isSelectable The selectable toggle.
- * @param Boolean      isVisible    The eye toggle.
- * @param Boolean      isEnabled    The MOC3 enabled flag.
+ * @param DeformerId           id           The id.
+ * @param String               name         The name.
+ * @param DeformerId?          parent       The parent deformer.
+ * @param PartId?              partId       The owning part.
+ * @param ChannelGrids         channelGrids The channel tracks.
+ * @param Boolean              isSelectable The selectable toggle.
+ * @param Boolean              isVisible    The eye toggle.
+ * @param Boolean              isEnabled    The MOC3 enabled flag.
+ * @param List<ObjectModifier> modifiers    The modifiers.
  * @return TDeformer The edited deformer.
  */
 @Suppress("UNCHECKED_CAST")
@@ -98,10 +107,11 @@ private fun <TDeformer : Deformer> TDeformer.withDeformerFields(
 	isSelectable: Boolean = this.isSelectable,
 	isVisible: Boolean = this.isVisible,
 	isEnabled: Boolean = this.isEnabled,
+	modifiers: List<ObjectModifier> = this.modifiers,
 ): TDeformer =
 	when (val deformer: Deformer = this) {
-		is Deformer.Warp -> deformer.copy(id = id, name = name, parent = parent, partId = partId, channelGrids = channelGrids, isSelectable = isSelectable, isVisible = isVisible, isEnabled = isEnabled)
-		is Deformer.Rotation -> deformer.copy(id = id, name = name, parent = parent, partId = partId, channelGrids = channelGrids, isSelectable = isSelectable, isVisible = isVisible, isEnabled = isEnabled)
+		is Deformer.Warp -> deformer.copy(id = id, name = name, parent = parent, partId = partId, channelGrids = channelGrids, isSelectable = isSelectable, isVisible = isVisible, isEnabled = isEnabled, modifiers = modifiers)
+		is Deformer.Rotation -> deformer.copy(id = id, name = name, parent = parent, partId = partId, channelGrids = channelGrids, isSelectable = isSelectable, isVisible = isVisible, isEnabled = isEnabled, modifiers = modifiers)
 	} as TDeformer
 
 /** Places the properties [Deformer] declares, which every deformer kind carries. */
@@ -114,6 +124,7 @@ private fun <TDeformer : Deformer> CoverageTableBuilder<TDeformer>.deformerEntri
 	compared("isSelectable", DeformerField.SELECTABLE) { withDeformerFields(isSelectable = !isSelectable) }
 	compared("isVisible", DeformerField.VISIBLE) { withDeformerFields(isVisible = !isVisible) }
 	notCarried("isEnabled", DEFORMER_ENABLED_NOT_CARRIED) { withDeformerFields(isEnabled = !isEnabled) }
+	notCarried("modifiers", MODIFIERS_NOT_CARRIED) { withDeformerFields(modifiers = oneModifier()) }
 }
 
 /**
@@ -180,6 +191,7 @@ internal object ModelDiffCoverageTables {
 			compared("channelGrids", PartField.CHANNELS) { copy(channelGrids = opacityTrack()) }
 			compared("composite", PartField.COMPOSITE) { copy(composite = composite.copy(blendMode = BlendMode.Multiply)) }
 			notCarried("blendShapes", PART_BLEND_SHAPES_NOT_CARRIED, KnownExportLoss.PART_BLEND_SHAPES) { copy(blendShapes = emptyList()) }
+			notCarried("modifiers", MODIFIERS_NOT_CARRIED) { copy(modifiers = oneModifier()) }
 		}
 
 	val warp =
@@ -238,6 +250,7 @@ internal object ModelDiffCoverageTables {
 			compared("atlasTileId", DrawableField.ATLAS_TILE) { copy(atlasTileId = AtlasTileId("TileElsewhere")) }
 			compared("blendShapes", DrawableField.BLEND_SHAPES) { copy(blendShapes = emptyList()) }
 			compared("skin", DrawableField.SKIN) { copy(skin = null) }
+			notCarried("modifiers", MODIFIERS_NOT_CARRIED) { copy(modifiers = oneModifier()) }
 		}
 
 	val skinBinding =

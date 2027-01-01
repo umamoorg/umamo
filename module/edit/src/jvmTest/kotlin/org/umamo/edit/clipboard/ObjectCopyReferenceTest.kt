@@ -29,6 +29,8 @@ class ObjectCopyReferenceTest {
 			"AtlasTile.replaces" to "the tile a reload superseded, which is not in the atlas any more",
 			"PuppetModel.rootPartId" to "the document's own, and a copy has none",
 			"ParameterNode.Group.id" to "the group's own, which nothing names",
+			"ObjectModifier.id" to "unique within its object alone, so a copy keeps it",
+			"ObjectModifier.kindId" to "a registered kind, which is nothing in the document",
 		)
 
 	private val rig = ClipboardTestRig
@@ -56,7 +58,7 @@ class ObjectCopyReferenceTest {
 		return type.memberProperties.filter { property -> property.name in parameterNames }
 	}
 
-	private fun nameOf(type: KClass<*>): String = assertNotNull(type.qualifiedName).removePrefix("org.umamo.runtime.model.")
+	private fun nameOf(type: KClass<*>): String = assertNotNull(type.qualifiedName).removePrefix("${type.java.packageName}.")
 
 	/** Recursively collects every field reachable from [root] holding an id, as `Class.field`. */
 	private fun idFieldsOf(root: KClass<*>): Set<String> {

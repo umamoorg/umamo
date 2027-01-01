@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierOwner
 
 /**
  * Backing implementation of [SessionToolSettings], seeded from [SessionViewState] when a session is
@@ -74,6 +76,11 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 
 	/** The active and locked vertex groups per drawable (see [SessionToolSettings.vertexGroups]). */
 	override val vertexGroups: StateFlow<Map<DrawableId, VertexGroupState>> = mutableVertexGroups.asStateFlow()
+
+	private val mutableActiveModifiers = MutableStateFlow<Map<ModifierOwner, ModifierId>>(emptyMap())
+
+	/** Last active modifier per object (see [SessionToolSettings.activeModifiers]). */
+	override val activeModifiers: StateFlow<Map<ModifierOwner, ModifierId>> = mutableActiveModifiers.asStateFlow()
 
 	private val mutableControllerSlots = MutableStateFlow<Map<ParameterId, Int>>(emptyMap())
 
@@ -337,6 +344,16 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
+	 * Sets [modifierId] as the active modifier on [owner].
+	 *
+	 * @param ModifierOwner owner      The owning object.
+	 * @param ModifierId    modifierId The modifier to activate.
+	 */
+	override fun setActiveModifier(owner: ModifierOwner, modifierId: ModifierId) {
+		mutableActiveModifiers.value += (owner to modifierId)
+	}
+
+	/**
 	 * Puts [parameterId] on a controller slot, or takes it off; a write that changes nothing publishes nothing.
 	 *
 	 * @param ParameterId parameterId The parameter.
@@ -374,6 +391,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 		mutableAutoNormalize.value = viewState.autoNormalize
 		mutableVertexGroups.value = viewState.vertexGroups
 		mutableControllerSlots.value = viewState.controllerSlots
+		mutableActiveModifiers.value = viewState.activeModifiers
 	}
 }
 

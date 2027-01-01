@@ -694,7 +694,7 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
 		return setOf(DrawableField.MESH_TOPOLOGY)
 	}
 
-	if (baseline.vertexCount != edited.vertexCount || !baseline.indices.contentEquals(edited.indices) || !baseline.looseEdges.contentEquals(edited.looseEdges)) {
+	if (!baseline.isConnectedLike(edited)) {
 		return setOf(DrawableField.MESH_TOPOLOGY)
 	}
 

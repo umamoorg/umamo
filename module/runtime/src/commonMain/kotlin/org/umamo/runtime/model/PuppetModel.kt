@@ -1,5 +1,7 @@
 package org.umamo.runtime.model
 
+import org.umamo.runtime.modifier.ObjectModifier
+
 /**
  * Cubism's neutral draw order: the midpoint of the 0-1000 scale a part's slot and an art mesh's stacking
  * both sort on, and what the official editor's Inspector shows for an untouched object.
@@ -217,6 +219,8 @@ data class Part(
 	 * grouped part's whole subtree in front of its siblings for the span of a parameter.
 	 */
 	val blendShapes: List<BlendShapeBinding<PartForm>> = emptyList(),
+	/** Modifiers applied in order to every mesh in this part and its sub-parts. */
+	val modifiers: List<ObjectModifier> = emptyList(),
 ) {
 	/** True when this part composites its subtree as one layer. */
 	val isIsolated: Boolean
@@ -330,6 +334,8 @@ data class Drawable(
 	 * an export writes the drawable as segment meshes welded by glue (docs/format/CMO3.md §3 Skinning Chains).
 	 */
 	val skin: SkinBinding? = null,
+	/** Modifiers applied in order to this drawable's mesh, before those of its deformers and parts. */
+	val modifiers: List<ObjectModifier> = emptyList(),
 )
 
 /**
@@ -444,6 +450,26 @@ fun PuppetModel.deformerChain(deformerId: DeformerId): List<Deformer> {
 	}
 
 	return chain
+}
+
+/**
+ * The deformers [deformerIds] name together with all their ancestors, each once and every parent ahead of its
+ * children: the order the deformation bake builds them in.
+ *
+ * @param Iterable<DeformerId> deformerIds The deformers to start from.
+ * @return List<Deformer> The union of their chains; an id the model does not hold adds nothing.
+ */
+fun PuppetModel.deformersWithAncestors(deformerIds: Iterable<DeformerId>): List<Deformer> {
+	val collected = LinkedHashMap<DeformerId, Deformer>()
+
+	for (deformerId in deformerIds) {
+		// A deformer already collected brought its ancestors with it.
+		if (deformerId !in collected) {
+			deformerChain(deformerId).asReversed().forEach { deformer -> collected.getOrPut(deformer.id) { deformer } }
+		}
+	}
+
+	return collected.values.toList()
 }
 
 /**

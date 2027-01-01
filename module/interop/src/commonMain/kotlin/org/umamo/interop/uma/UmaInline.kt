@@ -7,15 +7,30 @@ import org.umamo.format.uma.UmaWriteException
  */
 
 /**
- * [value], refusing a NaN or an infinity, which JSON cannot hold.
+ * Returns [value], throwing if it is NaN or infinite(which JSON cannot represent).
  *
- * @param Float  value     The value.
- * @param String entryPath The entry the value is written to, for the failure.
- * @param String path      Where the value sits in the entry, for the failure.
- * @return Float The value.
- * @throws UmaWriteException When the value is not finite.
+ * @param Float  value     The value to validate.
+ * @param String entryPath The target archive entry path, used in error messages.
+ * @param String path      The JSON path within the entry, used in error messages.
+ * @return Float The validated finite value.
+ * @throws UmaWriteException If [value] is NaN or infinite.
  */
 internal fun finiteInline(value: Float, entryPath: String, path: String): Float {
+	finiteInline(value.toDouble(), entryPath, path)
+
+	return value
+}
+
+/**
+ * Returns [value], throwing if it is NaN or infinite(which JSON cannot represent).
+ *
+ * @param Double value     The value to validate.
+ * @param String entryPath The target archive entry path, used in error messages.
+ * @param String path      The JSON path within the entry, used in error messages.
+ * @return Double The validated finite value.
+ * @throws UmaWriteException If [value] is NaN or infinite.
+ */
+internal fun finiteInline(value: Double, entryPath: String, path: String): Double {
 	if (!value.isFinite()) {
 		// UMA §4.1: JSON has no NaN or infinity.
 		throw UmaWriteException("$entryPath: $path", "$value cannot be written as JSON")

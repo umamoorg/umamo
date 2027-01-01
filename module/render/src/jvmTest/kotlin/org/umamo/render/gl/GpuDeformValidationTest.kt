@@ -245,7 +245,7 @@ class GpuDeformValidationTest {
 					GL11.GL_TEXTURE_2D,
 					0,
 					GL30.GL_RG32F,
-					cellCount + blendLayout.blendColumnCount,
+					blendLayout.columnCount,
 					vertexCount,
 					0,
 					GL30.GL_RG,
@@ -257,6 +257,7 @@ class GpuDeformValidationTest {
 				uploadDeltaTexture(grid, vertexCount, cellCount)
 			}
 
+		GL20.glUniform1i(GL20.glGetUniformLocation(program, "deltaColumns"), blendLayout?.columnCount ?: cellCount)
 		setCornerUniforms(program, corners)
 		// Reset blend uniforms every call because the program is reused across meshes.
 		var blendCount = 0

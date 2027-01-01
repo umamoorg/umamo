@@ -59,7 +59,7 @@ A golden corpus of real models backs both (`test/corpus`, gitignored).  Never ad
 Library modules live under `module/`, apps under `app/`.  Gradle paths are flat (`:format`) and decoupled from the folder via `projectDir` in `settings.gradle.kts`.  Packages are `org.umamo.<module>` for libraries, `org.umamo.<product>.<platform>` for apps (`org.umamo.editor.desktop`), and `org.umamo.cli` for the CLI.
 
 - `:geometry` — pure vector geometry: exact predicates, constrained Delaunay, refinement.  Knows no pixels, puppets, or formats.
-- `:runtime` — the immutable `PuppetModel`, typed ids, the keyform grid algebra, and the atlas domain.
+- `:runtime` — the immutable `PuppetModel`, typed ids, the keyform grid algebra, modifier stacks, and the atlas domain.
 - `:format` — the container codecs and source-art readers.
 - `:interop` — every format ↔ `PuppetModel` conversion: ingest, the model diff, the CMO3 export reconcile, the source-art bridge, and the art mesher.
 - `:reimport` — the non-destructive reload pipeline: reconcile, planner, file watcher, matcher.
