@@ -2,63 +2,64 @@ package org.umamo.runtime.modifier
 
 import kotlin.jvm.JvmInline
 
-/** One modifier on an object, unique within that object's list alone. */
+/** Identifier for a modifier, unique within its owning object's modifier stack. */
 @JvmInline
 value class ModifierId(val raw: String)
 
 /**
- * A kind of modifier, namespaced by who provides it: "umamo.subdivide", or a plugin's own id in front.  A document may
- * name a kind that is not registered.
+ * Namespaced identifier for a modifier kind (for example, `"umamo.subdivide"` or a plugin's own prefix).  A document
+ * may reference a kind that is not currently registered.
  */
 @JvmInline
 value class ModifierKindId(val raw: String)
 
-/** What a modified model is for.  Each modifier is switched on or off for each use. */
+/** Target context for modifier evaluation.  Each modifier is enabled independently per context. */
 enum class ModifierUse {
-	/** What the editor draws. */
+	/** Evaluation for editor viewport rendering. */
 	Viewport,
 
-	/** What a model export writes. */
+	/** Evaluation for model export. */
 	Export,
 }
 
-/** The stored value of one modifier setting, as plain data that can be kept without knowing the modifier's kind. */
+/** Stored value for a modifier setting, represented as plain data independent of any registered [ModifierKind]. */
 sealed interface ModifierValue {
 	/**
-	 * A whole or decimal number.
+	 * A numeric value.
 	 *
-	 * @property Double value The number.
+	 * @property Double value The numeric value.
 	 */
 	data class Number(val value: Double) : ModifierValue
 
 	/**
-	 * A switch.
+	 * A boolean value.
 	 *
-	 * @property Boolean value Whether it is on.
+	 * @property Boolean value The boolean value.
 	 */
 	data class Toggle(val value: Boolean) : ModifierValue
 
 	/**
-	 * A text, or the name of a chosen option.
+	 * A string value or option identifier.
 	 *
-	 * @property String value The text.
+	 * @property String value The string value.
 	 */
 	data class Text(val value: String) : ModifierValue
 }
 
 /**
- * One modifier in an object's list.  It changes what is shown and exported of every mesh it reaches, never the meshes
- * the rigger edits.
+ * Entry in an object's modifier stack.  Modifiers transform the evaluated mesh for viewport display and export without
+ * mutating the authored mesh.
  *
- * It holds plain data and nothing of its kind's, so a modifier of an unregistered kind is kept, copied, and saved like
- * any other.
+ * Modifiers store plain data only, so instances referencing an unregistered kind are preserved, copied, and serialized
+ * normally.
  *
- * @property ModifierId                 id           The modifier's id within its object.
- * @property ModifierKindId             kindId       What it does.
- * @property String                     name         The display name.
- * @property Boolean                    isInViewport Whether the viewport shows its result.
- * @property Boolean                    isInExport   Whether a model export writes its result.
- * @property Map<String, ModifierValue> settings     The settings by name.  One that is missing has its kind's default.
+ * @property ModifierId                 id           Identifier unique within the owning object's modifier stack.
+ * @property ModifierKindId             kindId       Identifier of the modifier kind to apply.
+ * @property String                     name         Display name.
+ * @property Boolean                    isInViewport Whether the modifier runs during viewport evaluation.
+ * @property Boolean                    isInExport   Whether the modifier runs during export evaluation.
+ * @property Map<String, ModifierValue> settings     Stored settings keyed by name.  Omitted keys fall back to the
+ *                                                   kind's defaults.
  */
 data class ObjectModifier(
 	val id: ModifierId,
@@ -69,10 +70,10 @@ data class ObjectModifier(
 	val settings: Map<String, ModifierValue> = emptyMap(),
 ) {
 	/**
-	 * Whether the modifier is switched on for [use].
+	 * Returns whether this modifier is enabled for [use].
 	 *
-	 * @param ModifierUse use What the modified model is for.
-	 * @return Boolean True when it applies.
+	 * @param ModifierUse use The target evaluation context.
+	 * @return Boolean True when the modifier applies to [use].
 	 */
 	fun appliesTo(use: ModifierUse): Boolean =
 		when (use) {

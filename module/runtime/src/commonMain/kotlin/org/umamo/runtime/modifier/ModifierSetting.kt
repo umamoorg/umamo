@@ -3,43 +3,43 @@ package org.umamo.runtime.modifier
 import kotlin.math.roundToInt
 
 /**
- * One setting of a modifier kind: the name it is stored under, its default, and the values it allows.
+ * Schema for a modifier kind's setting: its storage key, default value, and allowed domain.
  *
- * A kind reads its settings with [readFrom] and never from the stored values, which another version of the kind, or a
- * file edited by hand, may have written.
+ * Modifier kinds should read settings via [readFrom] rather than directly from stored maps, since values written by
+ * another version or hand-edited files may be out of range or have an unexpected type.
  */
 sealed interface ModifierSetting<out TValue : Any> {
-	/** The name the setting is stored under in [ObjectModifier.settings], unique within its kind. */
+	/** Storage key in [ObjectModifier.settings], unique within its kind. */
 	val name: String
 
-	/** The value of a modifier that stores none. */
+	/** Default value used when no valid value is stored. */
 	val default: TValue
 
-	/** Whether the setting allows its own [default]. */
+	/** Whether [default] satisfies this setting's constraints. */
 	val allowsDefault: Boolean
 
 	/**
-	 * The allowed value nearest to a stored one.
+	 * Coerces [stored] to the nearest allowed value.
 	 *
-	 * @param ModifierValue stored The stored value.
-	 * @return TValue? The value, or null when the stored one is of another type or names no option.
+	 * @param ModifierValue stored The raw stored value.
+	 * @return TValue? The coerced value, or null when [stored] has an incompatible type or names an unknown option.
 	 */
 	fun valueOf(stored: ModifierValue): TValue?
 
 	/**
-	 * The setting's value in a modifier's settings, always one the setting allows.  The stored settings stay as they are.
+	 * Reads this setting's validated value from [settings] without mutating the map.
 	 *
 	 * @param Map<String, ModifierValue> settings The modifier's stored settings.
-	 * @return TValue The value, or [default] when the settings have none that can be read.
+	 * @return TValue The coerced value, or [default] when absent or unreadable.
 	 */
 	fun readFrom(settings: Map<String, ModifierValue>): TValue = settings[name]?.let { stored -> valueOf(stored) } ?: default
 
 	/**
-	 * A whole number.
+	 * An integer setting.
 	 *
-	 * @property String   name    The name it is stored under.
-	 * @property Int      default The default.
-	 * @property IntRange range   The allowed numbers.
+	 * @property String   name    The storage key.
+	 * @property Int      default The default value.
+	 * @property IntRange range   The inclusive allowed range.
 	 */
 	data class Whole(
 		override val name: String,
@@ -52,11 +52,11 @@ sealed interface ModifierSetting<out TValue : Any> {
 	}
 
 	/**
-	 * A decimal number.
+	 * A floating-point setting.
 	 *
-	 * @property String                           name    The name it is stored under.
-	 * @property Double                           default The default.
-	 * @property ClosedFloatingPointRange<Double> range   The allowed numbers.
+	 * @property String                           name    The storage key.
+	 * @property Double                           default The default value.
+	 * @property ClosedFloatingPointRange<Double> range   The inclusive allowed range.
 	 */
 	data class Decimal(
 		override val name: String,
@@ -69,10 +69,10 @@ sealed interface ModifierSetting<out TValue : Any> {
 	}
 
 	/**
-	 * A switch.
+	 * A boolean setting.
 	 *
-	 * @property String  name    The name it is stored under.
-	 * @property Boolean default The default.
+	 * @property String  name    The storage key.
+	 * @property Boolean default The default value.
 	 */
 	data class Toggle(
 		override val name: String,
@@ -84,11 +84,11 @@ sealed interface ModifierSetting<out TValue : Any> {
 	}
 
 	/**
-	 * One of a fixed list of options.
+	 * An enumeration setting backed by a fixed list of option identifiers.
 	 *
-	 * @property String       name    The name it is stored under.
-	 * @property String       default The default option.
-	 * @property List<String> options The options by the name each is stored as, in the order they are shown.
+	 * @property String       name    The storage key.
+	 * @property String       default The default option identifier.
+	 * @property List<String> options Allowed option identifiers in display order.
 	 */
 	data class Choice(
 		override val name: String,
@@ -102,9 +102,9 @@ sealed interface ModifierSetting<out TValue : Any> {
 }
 
 /**
- * The number in a stored value.
+ * Extracts a finite numeric value from [stored].
  *
- * @param ModifierValue stored The stored value.
- * @return Double? The number, or null when the value is not a number or not a finite one.
+ * @param ModifierValue stored The raw stored value.
+ * @return Double? The finite number, or null when [stored] is not a number or is non-finite.
  */
 private fun finiteNumber(stored: ModifierValue): Double? = (stored as? ModifierValue.Number)?.value?.takeIf { number -> number.isFinite() }

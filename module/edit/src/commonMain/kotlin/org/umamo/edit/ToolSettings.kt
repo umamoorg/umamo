@@ -79,7 +79,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 
 	private val mutableActiveModifiers = MutableStateFlow<Map<ModifierOwner, ModifierId>>(emptyMap())
 
-	/** The modifier last made active on each object (see [SessionToolSettings.activeModifiers]). */
+	/** Last active modifier per object (see [SessionToolSettings.activeModifiers]). */
 	override val activeModifiers: StateFlow<Map<ModifierOwner, ModifierId>> = mutableActiveModifiers.asStateFlow()
 
 	private val mutableControllerSlots = MutableStateFlow<Map<ParameterId, Int>>(emptyMap())
@@ -344,10 +344,10 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Makes [modifierId] the active modifier of [owner].
+	 * Sets [modifierId] as the active modifier on [owner].
 	 *
-	 * @param ModifierOwner owner      The object that holds it.
-	 * @param ModifierId    modifierId The modifier.
+	 * @param ModifierOwner owner      The owning object.
+	 * @param ModifierId    modifierId The modifier to activate.
 	 */
 	override fun setActiveModifier(owner: ModifierOwner, modifierId: ModifierId) {
 		mutableActiveModifiers.value += (owner to modifierId)

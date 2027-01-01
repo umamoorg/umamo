@@ -225,16 +225,16 @@ interface SessionToolSettings {
 	fun setLockedVertexGroups(drawableId: DrawableId, locked: Set<DeformerId>)
 
 	/**
-	 * The modifier last made active on each object.  Entries outlive removed modifiers so undo finds them, and a reader
-	 * checks that the object still has the modifier.  Not snapshotted or marked dirty.
+	 * Last active modifier per object.  Entries outlive removed modifiers so undo finds them; callers
+	 * check that the object still has the modifier.  Not snapshotted or marked dirty.
 	 */
 	val activeModifiers: StateFlow<Map<ModifierOwner, ModifierId>>
 
 	/**
-	 * Makes a modifier its object's active one; a write that changes nothing publishes nothing.
+	 * Sets [modifierId] as the active modifier on [owner].
 	 *
-	 * @param ModifierOwner owner      The object that holds it.
-	 * @param ModifierId    modifierId The modifier.
+	 * @param ModifierOwner owner      The owning object.
+	 * @param ModifierId    modifierId The modifier to activate.
 	 */
 	fun setActiveModifier(owner: ModifierOwner, modifierId: ModifierId)
 

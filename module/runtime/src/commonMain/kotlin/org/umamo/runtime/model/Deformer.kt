@@ -51,8 +51,8 @@ sealed interface Deformer {
 	val isEnabled: Boolean
 
 	/**
-	 * The deformer's modifiers, applied in order to every mesh parented to it or to a deformer under it.  A mesh that is
-	 * only weighted to the deformer is not under it.
+	 * Modifiers applied in order to every mesh parented to this deformer or one of its descendants.  Meshes that are
+	 * only weighted to this deformer are excluded.
 	 */
 	val modifiers: List<ObjectModifier>
 

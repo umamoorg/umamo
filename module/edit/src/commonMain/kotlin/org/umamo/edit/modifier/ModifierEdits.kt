@@ -14,15 +14,15 @@ import org.umamo.runtime.modifier.ModifierValue
 import org.umamo.runtime.modifier.ObjectModifier
 
 /*
- * Edits to an object's modifiers.  None of them needs the modifier's kind, so a modifier of a kind that is not
- * registered can be renamed, moved, switched off, and removed like any other.
+ * Edits to an object's modifiers.  None depends on the modifier's kind, so unregistered kinds
+ * can still be renamed, moved, toggled, and removed.
  */
 
 /**
- * The modifiers of an object, in the order they apply.
+ * Returns the modifiers on [owner], in application order.
  *
- * @param ModifierOwner owner The object.
- * @return List<ObjectModifier>? The modifiers, or null when the model does not have the object.
+ * @param ModifierOwner owner The owning object.
+ * @return List<ObjectModifier>? The modifier list, or null when the model does not contain [owner].
  */
 fun PuppetModel.modifiersOf(owner: ModifierOwner): List<ObjectModifier>? =
 	when (owner) {
@@ -32,11 +32,11 @@ fun PuppetModel.modifiersOf(owner: ModifierOwner): List<ObjectModifier>? =
 	}
 
 /**
- * This model with an object's modifiers rewritten.
+ * Returns a copy of this model with the modifiers of [owner] rewritten.
  *
- * @param ModifierOwner owner   The object.
- * @param Function      rewrite Returns the new list from the current one.
- * @return PuppetModel The model, or [this] when the list comes out the same or the model does not have the object.
+ * @param ModifierOwner owner   The owning object.
+ * @param Function      rewrite Maps the current modifier list to the new one.
+ * @return PuppetModel The updated model, or [this] when unchanged or [owner] is absent.
  */
 internal fun PuppetModel.withModifiers(owner: ModifierOwner, rewrite: (List<ObjectModifier>) -> List<ObjectModifier>): PuppetModel {
 	val current = modifiersOf(owner) ?: return this
@@ -54,10 +54,10 @@ internal fun PuppetModel.withModifiers(owner: ModifierOwner, rewrite: (List<Obje
 }
 
 /**
- * This deformer with the given modifiers.
+ * Returns a copy of this deformer with [modifiers].
  *
  * @param List<ObjectModifier> modifiers The modifiers.
- * @return Deformer The deformer.
+ * @return Deformer The updated deformer.
  */
 private fun Deformer.holding(modifiers: List<ObjectModifier>): Deformer =
 	when (this) {
@@ -66,22 +66,22 @@ private fun Deformer.holding(modifiers: List<ObjectModifier>): Deformer =
 	}
 
 /**
- * This model with one modifier rewritten.
+ * Returns a copy of this model with the modifier identified by [modifierId] rewritten.
  *
- * @param ModifierOwner owner      The object that holds it.
- * @param ModifierId    modifierId The modifier.
- * @param Function      rewrite    Returns the new modifier from the current one.
- * @return PuppetModel The model, or [this] when nothing changes or the modifier is not there.
+ * @param ModifierOwner owner      The owning object.
+ * @param ModifierId    modifierId The modifier id.
+ * @param Function      rewrite    Maps the current modifier to the new one.
+ * @return PuppetModel The updated model, or [this] when unchanged or the modifier is absent.
  */
 private fun PuppetModel.withModifier(owner: ModifierOwner, modifierId: ModifierId, rewrite: (ObjectModifier) -> ObjectModifier): PuppetModel =
 	withModifiers(owner) { modifiers -> modifiers.map { modifier -> if (modifier.id == modifierId) rewrite(modifier) else modifier } }
 
 /**
- * A new modifier whose id and name no other modifier in a list has.
+ * Creates a new modifier with an id and name unique within this list.
  *
  * @param ModifierKindId kindId The modifier's kind.
- * @param String         name   The name to start from.
- * @return ObjectModifier The modifier, switched on for every use and with every setting at its default.
+ * @param String         name   The base name.
+ * @return ObjectModifier The new modifier, enabled for all uses with default settings.
  */
 private fun List<ObjectModifier>.newModifier(kindId: ModifierKindId, name: String): ObjectModifier {
 	val baseId = kindId.raw.substringAfterLast('.')
@@ -96,10 +96,10 @@ private fun List<ObjectModifier>.newModifier(kindId: ModifierKindId, name: Strin
 }
 
 /**
- * The object's active modifier: the one last made active while the object still has it, else the first.
+ * Returns the active modifier on [owner] or the first if none are active.
  *
- * @param ModifierOwner owner The object.
- * @return ObjectModifier? The active modifier, or null for an object with none.
+ * @param ModifierOwner owner The owning object.
+ * @return ObjectModifier? The active modifier, or null when [owner] has none.
  */
 fun EditorSession.activeModifierOf(owner: ModifierOwner): ObjectModifier? {
 	val modifiers = model.value.modifiersOf(owner).orEmpty()
@@ -109,12 +109,12 @@ fun EditorSession.activeModifierOf(owner: ModifierOwner): ObjectModifier? {
 }
 
 /**
- * Adds a modifier to the end of an object's list as one undo step, and makes it the active one.
+ * Appends a modifier to [owner] as one undo step and makes it active.
  *
- * @param ModifierOwner  owner  The object.
- * @param ModifierKindId kindId The kind of modifier.
- * @param String         name   The name, numbered when another modifier of the object has it.
- * @return ModifierId? The new modifier, or null when the document does not have the object.
+ * @param ModifierOwner  owner  The owning object.
+ * @param ModifierKindId kindId The modifier kind.
+ * @param String         name   The base name, suffixed if another modifier on [owner] already uses it.
+ * @return ModifierId? The new modifier id, or null when the model does not contain [owner].
  */
 fun EditorSession.addModifier(owner: ModifierOwner, kindId: ModifierKindId, name: String): ModifierId? {
 	val added = model.value.modifiersOf(owner)?.newModifier(kindId, name) ?: return null
@@ -126,11 +126,11 @@ fun EditorSession.addModifier(owner: ModifierOwner, kindId: ModifierKindId, name
 }
 
 /**
- * Removes a modifier as one undo step.  When it was the active one, the modifier that takes its place becomes active, or
- * the last one left.
+ * Removes a modifier as one undo step.  If it was active, selects the modifier that shifts into
+ * its index, or the last remaining one.
  *
- * @param ModifierOwner owner      The object that holds it.
- * @param ModifierId    modifierId The modifier.
+ * @param ModifierOwner owner      The owning object.
+ * @param ModifierId    modifierId The modifier id.
  */
 fun EditorSession.removeModifier(owner: ModifierOwner, modifierId: ModifierId) {
 	val modifiers = model.value.modifiersOf(owner).orEmpty()
@@ -148,11 +148,10 @@ fun EditorSession.removeModifier(owner: ModifierOwner, modifierId: ModifierId) {
 }
 
 /**
- * Renames a modifier as one undo step.  The name is kept as typed, also when another modifier has it, and a blank one
- * changes nothing.
+ * Renames a modifier as one undo step.  Trims surrounding whitespace, permits duplicates, and ignores blank names.
  *
- * @param ModifierOwner owner      The object that holds it.
- * @param ModifierId    modifierId The modifier.
+ * @param ModifierOwner owner      The owning object.
+ * @param ModifierId    modifierId The modifier id.
  * @param String        newName    The new name.
  */
 fun EditorSession.renameModifier(owner: ModifierOwner, modifierId: ModifierId, newName: String) {
@@ -166,11 +165,11 @@ fun EditorSession.renameModifier(owner: ModifierOwner, modifierId: ModifierId, n
 }
 
 /**
- * Moves a modifier to another place in its list as one undo step.
+ * Moves a modifier to a new index within its list as one undo step.
  *
- * @param ModifierOwner owner      The object that holds it.
- * @param ModifierId    modifierId The modifier.
- * @param Int           toIndex    Its place after the move, from 0.  One past either end means that end.
+ * @param ModifierOwner owner      The owning object.
+ * @param ModifierId    modifierId The modifier id.
+ * @param Int           toIndex    Zero-based target index; out-of-range values clamp to the nearest end.
  */
 fun EditorSession.moveModifier(owner: ModifierOwner, modifierId: ModifierId, toIndex: Int) {
 	val modifiers = model.value.modifiersOf(owner).orEmpty()
@@ -183,12 +182,12 @@ fun EditorSession.moveModifier(owner: ModifierOwner, modifierId: ModifierId, toI
 }
 
 /**
- * Switches a modifier on or off for the viewport or for exports, as one undo step.
+ * Enables or disables a modifier for the viewport or for export as one undo step.
  *
- * @param ModifierOwner owner      The object that holds it.
- * @param ModifierId    modifierId The modifier.
- * @param ModifierUse   use        What to switch it for.
- * @param Boolean       isOn       Whether it is on.
+ * @param ModifierOwner owner      The owning object.
+ * @param ModifierId    modifierId The modifier id.
+ * @param ModifierUse   use        The target use (viewport or export).
+ * @param Boolean       isOn       Whether the modifier is enabled.
  */
 fun EditorSession.setModifierSwitch(owner: ModifierOwner, modifierId: ModifierId, use: ModifierUse, isOn: Boolean) {
 	mutate(ModifierChange.Switch(owner, modifierId, use, isOn)) { model ->
@@ -202,11 +201,11 @@ fun EditorSession.setModifierSwitch(owner: ModifierOwner, modifierId: ModifierId
 }
 
 /**
- * Stores a value for one of a modifier's settings, as one undo step.
+ * Sets a modifier setting value as one undo step.
  *
- * @param ModifierOwner owner       The object that holds it.
- * @param ModifierId    modifierId  The modifier.
- * @param String        settingName The name the setting is stored under.
+ * @param ModifierOwner owner       The owning object.
+ * @param ModifierId    modifierId  The modifier id.
+ * @param String        settingName The storage key of the setting.
  * @param ModifierValue value       The value.
  */
 fun EditorSession.setModifierSetting(owner: ModifierOwner, modifierId: ModifierId, settingName: String, value: ModifierValue) {

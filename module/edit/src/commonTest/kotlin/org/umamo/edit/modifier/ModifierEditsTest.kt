@@ -23,7 +23,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Tests each modifier edit on each type of object, its undo step, the edits that record none, and the active modifier. */
+/** Tests modifier edits, undo steps, no-op edits, and active-modifier tracking across all owner types. */
 class ModifierEditsTest {
 	private val part = ModifierOwner.Part(PartId("body"))
 	private val drawable = ModifierOwner.Drawable(DrawableId("arm"))
@@ -63,10 +63,7 @@ class ModifierEditsTest {
 
 	private fun EditorSession.stepCount(): Int = historyView.value.steps.size
 
-	/**
-	 * Runs [edit] on each type of object, checks that it is one undo step of the given label that changes nothing but
-	 * that object's modifiers, and that undo takes it back.
-	 */
+	/** Runs [edit] on each owner type and asserts a single labeled undo step affecting only that owner's modifiers. */
 	private fun assertOneStep(labelKey: String, expected: List<ObjectModifier>, edit: EditorSession.(ModifierOwner) -> Unit) {
 		for (owner in owners) {
 			val session = sessionWith(owner)
@@ -86,7 +83,7 @@ class ModifierEditsTest {
 		}
 	}
 
-	/** Checks that [edit] leaves the model alone and records no step. */
+	/** Asserts that [edit] leaves the model unchanged and records no undo step. */
 	private fun assertNoStep(what: String, edit: EditorSession.(ModifierOwner) -> Unit) {
 		for (owner in owners) {
 			val session = sessionWith(owner)

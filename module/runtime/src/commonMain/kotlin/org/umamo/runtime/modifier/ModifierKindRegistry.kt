@@ -3,30 +3,31 @@ package org.umamo.runtime.modifier
 import kotlin.concurrent.Volatile
 
 /**
- * The modifier kinds that are available.  Register and withdraw on one thread; [kinds] can be read from any.
+ * Registry of available [ModifierKind] implementations.  Mutate on a single thread; [kinds] is safe to read from any
+ * thread.
  */
 class ModifierKindRegistry {
 	/**
-	 * The registered kinds by id, in the order their ids were first registered.  Each change replaces the whole map, so
-	 * a caller that keeps the one it read is not affected by a later change.
+	 * Registered kinds keyed by id, preserving first-registration order.  Each mutation replaces the entire map so
+	 * readers retain a consistent snapshot.
 	 */
 	@Volatile
 	var kinds: Map<ModifierKindId, ModifierKind> = emptyMap()
 		private set
 
-	/** The registration behind each kind in [kinds]. */
+	/** Active registration handle for each id in [kinds]. */
 	private val registrationById = HashMap<ModifierKindId, KindRegistration>()
 
-	/** The listeners, replaced whole so that one can be withdrawn while they are being called. */
+	/** Registered change listeners, replaced on each mutation to allow unregistration during notification. */
 	private var listeners: List<ListenerRegistration> = emptyList()
 
 	/**
-	 * Registers [kind], replacing a kind registered under the same id.
+	 * Registers [kind], replacing any existing kind with the same id.
 	 *
-	 * @param ModifierKind kind The kind.
-	 * @return ModifierRegistration The handle that withdraws this registration alone.
-	 * @throws IllegalArgumentException When the id has no namespace, two settings share a name, or a setting does not
-	 *                                  allow its own default.
+	 * @param ModifierKind kind The modifier kind to register.
+	 * @return ModifierRegistration Handle that removes only this registration.
+	 * @throws IllegalArgumentException When the id lacks a namespace, setting names collide, or a setting's default
+	 *                                  is outside its allowed domain.
 	 */
 	fun register(kind: ModifierKind): ModifierRegistration {
 		require(kind.id.raw.substringBefore('.', "").isNotBlank() && kind.id.raw.substringAfter('.').isNotBlank()) {
@@ -48,10 +49,10 @@ class ModifierKindRegistry {
 	}
 
 	/**
-	 * Calls [onChange] after each change to [kinds], on the thread that made it.
+	 * Registers [onChange] to be invoked on the mutating thread after each change to [kinds].
 	 *
-	 * @param Function onChange Called with the change already in [kinds].
-	 * @return ModifierRegistration The handle that stops the calls.
+	 * @param Function onChange Callback invoked after [kinds] has been updated.
+	 * @return ModifierRegistration Handle that unregisters [onChange].
 	 */
 	fun addListener(onChange: () -> Unit): ModifierRegistration {
 		val registration = ListenerRegistration(onChange)
@@ -61,9 +62,9 @@ class ModifierKindRegistry {
 	}
 
 	/**
-	 * Puts [changed] in place of [kinds] and tells the listeners.
+	 * Atomically replaces [kinds] with [changed] and notifies all listeners.
 	 *
-	 * @param Map<ModifierKindId, ModifierKind> changed The kinds after the change.
+	 * @param Map<ModifierKindId, ModifierKind> changed The updated map of kinds.
 	 */
 	private fun replaceKinds(changed: Map<ModifierKindId, ModifierKind>) {
 		kinds = changed
@@ -74,9 +75,9 @@ class ModifierKindRegistry {
 	}
 
 	/**
-	 * One call of [register].
+	 * Registration handle returned by [register].
 	 *
-	 * @property ModifierKindId kindId The id it registered a kind under.
+	 * @property ModifierKindId kindId The id registered by this handle.
 	 */
 	private inner class KindRegistration(val kindId: ModifierKindId) : ModifierRegistration {
 		override fun dispose() {
@@ -88,9 +89,9 @@ class ModifierKindRegistry {
 	}
 
 	/**
-	 * One call of [addListener].
+	 * Registration handle returned by [addListener].
 	 *
-	 * @property Function onChange The listener.
+	 * @property Function onChange The registered listener callback.
 	 */
 	private inner class ListenerRegistration(val onChange: () -> Unit) : ModifierRegistration {
 		override fun dispose() {
@@ -99,10 +100,10 @@ class ModifierKindRegistry {
 	}
 }
 
-/** A registered modifier kind or listener, withdrawn by [dispose]. */
+/** Handle for a registered modifier kind or listener, removed via [dispose]. */
 fun interface ModifierRegistration {
 	/**
-	 * Withdraws what was registered.  Withdrawing twice, or after a newer registration replaced it, does nothing.
+	 * Removes the registration.  Safe to call multiple times or after replacement by a newer registration.
 	 */
 	fun dispose()
 }

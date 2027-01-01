@@ -134,7 +134,7 @@ class ObjectPasteTest {
 
 	// Modifiers.
 
-	/** A list of two modifiers named after the object that holds them. */
+	/** Builds two modifiers named after [owner]. */
 	private fun modifiersOf(owner: String): List<ObjectModifier> =
 		listOf(
 			ObjectModifier(ModifierId("first"), ModifierKindId("test.kind"), "$owner first", isInExport = false, settings = mapOf("levels" to ModifierValue.Number(2.0))),
