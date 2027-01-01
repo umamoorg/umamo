@@ -17,7 +17,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.deformersWithAncestors
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
@@ -178,7 +178,7 @@ private fun PuppetModel.withOnlyOwners(owners: Set<KeyformOwner>): PuppetModel {
 	}
 
 	val keptDrawables = drawables.filter { drawable -> drawable.id in drawableIds }
-	val keptDeformers = (deformerIds + keptDrawables.mapNotNull { drawable -> drawable.parentDeformerId }).flatMapTo(HashSet()) { id -> deformerChain(id).map { deformer -> deformer.id } }
+	val keptDeformers = deformersWithAncestors(deformerIds + keptDrawables.mapNotNull { drawable -> drawable.parentDeformerId }).mapTo(HashSet()) { deformer -> deformer.id }
 	val keptParts = parts.filter { part -> part.id in partIds }.map { part -> part.copy(children = emptyList()) }
 
 	return copy(

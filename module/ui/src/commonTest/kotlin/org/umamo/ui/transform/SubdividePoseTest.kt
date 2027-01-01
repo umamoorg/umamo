@@ -6,7 +6,6 @@ import org.umamo.edit.modifier.umamoModifierKinds
 import org.umamo.render.eval.CpuDeformationEvaluator
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.runtime.model.Deformer
-import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.GluePair
@@ -21,7 +20,6 @@ import org.umamo.runtime.modifier.ModifierKindRegistry
 import org.umamo.runtime.modifier.ModifierUse
 import org.umamo.runtime.modifier.ModifierValue
 import org.umamo.runtime.modifier.ObjectModifier
-import org.umamo.runtime.modifier.RestPose
 import org.umamo.runtime.modifier.withModifiersApplied
 import kotlin.math.hypot
 import kotlin.test.Test
@@ -34,22 +32,11 @@ import kotlin.test.assertTrue
 class SubdividePoseTest {
 	private val tolerance = 2e-3f
 
-	/** Edge endpoint indices for each midpoint added by the last [subdivided] call, keyed by drawable. */
-	private val endsById = HashMap<DrawableId, IntArray>()
-
-	/** Delegates to [EvaluatedRestPose] while recording the `midpointEnds` passed for each drawable. */
-	private val restPose =
-		object : RestPose by EvaluatedRestPose {
-			override fun placeMidpoints(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry {
-				endsById[drawableId] = midpointEnds
-
-				return EvaluatedRestPose.placeMidpoints(model, drawableId, split, midpointEnds)
-			}
-		}
+	private val restPose = RecordingRestPose()
 
 	/** Calls [visit] with each midpoint added by the last [subdivided] call and its two edge endpoints. */
 	private fun forEachMidpoint(drawableId: DrawableId, firstAdded: Int, visit: (Int, Int, Int) -> Unit) {
-		endsById.getValue(drawableId).toList().chunked(2).forEachIndexed { added, (low, high) -> visit(firstAdded + added, low, high) }
+		restPose.endsById.getValue(drawableId).toList().chunked(2).forEachIndexed { added, (low, high) -> visit(firstAdded + added, low, high) }
 	}
 
 	/** Returns [model] with Subdivide applied on its warp and upper bone, which together cover all four drawables. */

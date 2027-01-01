@@ -313,11 +313,10 @@ private fun shifted(model: PuppetModel, drawable: Drawable, split: DrawableGeome
 	val influencePlaced = skin?.influences.orEmpty().map { influence -> placedByInfluence(influence, split.mesh.vertexCount, inputs, paramValue) }
 	val parentShifts = parentPlaced?.shiftsFor(corrections)
 	val influenceShifts = influencePlaced.map { placed -> placed?.shiftsFor(corrections) }
+	val allShifts = influenceShifts + parentShifts
 
 	// Skip vertices unreachable in any influencing space so they are not shifted inconsistently across spaces.
 	for (component in corrections.offsets.indices step 2) {
-		val allShifts = influenceShifts + parentShifts
-
 		if (allShifts.any { shifts -> shifts != null && (shifts[component].isNaN() || shifts[component + 1].isNaN()) }) {
 			allShifts.forEach { shifts -> shifts?.fill(0f, component, component + 2) }
 		}

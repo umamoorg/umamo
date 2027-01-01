@@ -75,17 +75,6 @@ class ModifierApplyTest {
 			modify(input)
 		}
 
-	/** Returns this geometry with one vertex appended at ([x], 0) and zero deltas added to every keyform and blend shape. */
-	private fun DrawableGeometry.withVertex(firstUv: Float, x: Float = 0f): DrawableGeometry {
-		val positions = mesh.positions + floatArrayOf(x, 0f)
-
-		return copy(
-			mesh = DrawableMesh(positions, positions, mesh.uvs + floatArrayOf(firstUv, 0f), mesh.indices),
-			geometryGrid = geometryGrid?.let { grid -> KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(cell.form.positionDeltas + floatArrayOf(0f, 0f))) }) },
-			blendShapes = blendShapes.map { binding -> binding.copy(forms = binding.forms.map { form -> form?.let { MeshForm(form.positionDeltas + floatArrayOf(0f, 0f)) } }) },
-		)
-	}
-
 	private fun modifier(kind: ModifierKind, tagged: Int, inViewport: Boolean = true, inExport: Boolean = true): ObjectModifier =
 		ObjectModifier(ModifierId("m$tagged"), kind.id, "m$tagged", inViewport, inExport, mapOf(tag.name to ModifierValue.Number(tagged.toDouble())))
 

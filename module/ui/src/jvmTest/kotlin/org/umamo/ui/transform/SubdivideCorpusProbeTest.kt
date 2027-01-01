@@ -1,8 +1,8 @@
 package org.umamo.ui.transform
 
-import org.umamo.edit.ElementTopology
 import org.umamo.edit.modifier.subdivideKind
 import org.umamo.edit.modifier.subdivideLevels
+import org.umamo.edit.modifier.subdividedVertexCount
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.format.moc3.Moc3
@@ -14,7 +14,6 @@ import org.umamo.render.eval.CpuDeformationEvaluator
 import org.umamo.render.restMeshesToCanvasSpace
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
-import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformCell
@@ -29,7 +28,6 @@ import org.umamo.runtime.modifier.ModifierProblemReason
 import org.umamo.runtime.modifier.ModifierUse
 import org.umamo.runtime.modifier.ModifierValue
 import org.umamo.runtime.modifier.ObjectModifier
-import org.umamo.runtime.modifier.RestPose
 import org.umamo.runtime.modifier.withModifiersApplied
 import org.umamo.testkit.skipTest
 import java.io.File
@@ -74,18 +72,7 @@ class SubdivideCorpusProbeTest {
 		val largest: Double = distances.maxOrNull() ?: 0.0
 	}
 
-	/** Edge endpoint indices for midpoints added to each drawable during the most recent placement pass. */
-	private val endsById = HashMap<DrawableId, IntArray>()
-
-	/** Delegates to [EvaluatedRestPose] while recording the `midpointEnds` passed for each drawable. */
-	private val recordingRestPose =
-		object : RestPose by EvaluatedRestPose {
-			override fun placeMidpoints(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry {
-				endsById[drawableId] = midpointEnds
-
-				return EvaluatedRestPose.placeMidpoints(model, drawableId, split, midpointEnds)
-			}
-		}
+	private val restPose = RecordingRestPose()
 
 	@Test
 	fun subdividedPuppetsKeepTheirVerticesAndReportTheRest() {
@@ -116,7 +103,7 @@ class SubdivideCorpusProbeTest {
 
 			for (levels in probedLevels) {
 				subdividedTotal += probe(sample.name, model, levels)
-				endsById.clear()
+				restPose.endsById.clear()
 			}
 		}
 
@@ -147,7 +134,7 @@ class SubdivideCorpusProbeTest {
 		report("$name: canvas ${model.canvasWidth.toInt()}x${model.canvasHeight.toInt()}, ${meshes.size} meshes, ${meshes.count { drawable -> drawable.skin != null }} skinned, ${model.glues.size} glues")
 
 		for (levels in 0..subdivideLevels.range.last) {
-			val counts = meshes.map { drawable -> vertexCountAfter(drawable.mesh!!, levels) }
+			val counts = meshes.map { drawable -> subdividedVertexCount(drawable.mesh!!, levels) }
 			val keyformBytes = meshes.zip(counts).sumOf { (drawable, count) -> count * keyformCount(drawable) * 2 * Float.SIZE_BYTES }
 			val over = comparedSizes.joinToString { size -> "$size: ${counts.count { count -> count > size }}" }
 			report("  level $levels: ${counts.sum()} vertices, largest mesh ${counts.maxOrNull() ?: 0}, keyform offsets ${megabytes(keyformBytes)} MB, meshes over $over")
@@ -169,7 +156,7 @@ class SubdivideCorpusProbeTest {
 			val heapHeld = usedHeap() - heapBefore
 			val times = List(TIMED_RUNS) { timed { applied = apply(stacked) } }
 			report("  '${largest.name}' alone at level $levels: ${applied.model.drawables.first { drawable -> drawable.id == largest.id }.mesh?.vertexCount} vertices, ${keyformCount(largest)} keyforms, ${milliseconds(times.sorted()[TIMED_RUNS / 2])} ms, holds ${megabytes(heapHeld)} MB")
-			endsById.clear()
+			restPose.endsById.clear()
 		}
 	}
 
@@ -190,7 +177,7 @@ class SubdivideCorpusProbeTest {
 		val heapHeld = usedHeap() - heapBefore
 		val wholeTimes =
 			List(TIMED_RUNS) {
-				endsById.clear()
+				restPose.endsById.clear()
 				timed { applied = apply(stacked) }
 			}
 		val largest = model.drawables.maxBy { drawable -> drawable.mesh?.vertexCount ?: 0 }
@@ -207,14 +194,14 @@ class SubdivideCorpusProbeTest {
 		}
 
 		val reasons = applied.problems.groupingBy { problem -> describe(problem.reason) }.eachCount()
-		val subdivided = applied.model.drawables.filter { drawable -> drawable.id in endsById }
+		val subdivided = applied.model.drawables.filter { drawable -> drawable.id in restPose.endsById }
 		val failures = applied.problems.filter { problem -> problem.reason !is ModifierProblemReason.Refused }
 		report("    ${subdivided.size} meshes subdivided, left alone: ${reasons.ifEmpty { "none" }}; glued pairs ${model.glues.sumOf { glue -> glue.pairs.size }} -> ${applied.model.glues.sumOf { glue -> glue.pairs.size }}, uneven seams ${applied.unevenSeams.size}")
 		assertTrue(failures.isEmpty(), "$name at level $levels: ${failures.firstOrNull()}")
 		assertEquals(model.drawables.count { drawable -> drawable.mesh?.let { mesh -> mesh.indices.isNotEmpty() || mesh.looseEdges.isNotEmpty() } == true }, subdivided.size + applied.problems.size, "$name: every mesh with an edge is subdivided or reported")
 
 		for (drawable in subdivided) {
-			assertEquals(vertexCountAfter(model.drawables.first { authored -> authored.id == drawable.id }.mesh!!, levels), drawable.mesh!!.vertexCount.toLong(), "$name: '${drawable.name}' has another vertex count than its edges call for")
+			assertEquals(subdividedVertexCount(model.drawables.first { authored -> authored.id == drawable.id }.mesh!!, levels), drawable.mesh!!.vertexCount.toLong(), "$name: '${drawable.name}' has another vertex count than its edges call for")
 		}
 
 		checkMovement(name, model, applied.model)
@@ -238,7 +225,7 @@ class SubdivideCorpusProbeTest {
 		for (drawable in modified.drawables) {
 			val before = drawnBefore.worldPositions[drawable.id] ?: continue
 			val after = worldAfter[drawable.id] ?: continue
-			val ends = endsById[drawable.id] ?: continue
+			val ends = restPose.endsById[drawable.id] ?: continue
 			val ownCount = before.size / 2
 
 			for (vertexIndex in 0 until ownCount) {
@@ -322,7 +309,7 @@ class SubdivideCorpusProbeTest {
 	 * @param ModifiedPuppet? previous Prior result for incremental evaluation, or null for a full run.
 	 * @return ModifiedPuppet The result.
 	 */
-	private fun apply(model: PuppetModel, previous: ModifiedPuppet? = null): ModifiedPuppet = model.withModifiersApplied(mapOf(subdivideKind.id to subdivideKind), ModifierUse.Viewport, recordingRestPose, previous)
+	private fun apply(model: PuppetModel, previous: ModifiedPuppet? = null): ModifiedPuppet = model.withModifiersApplied(mapOf(subdivideKind.id to subdivideKind), ModifierUse.Viewport, restPose, previous)
 
 	/**
 	 * Adds a Subdivide modifier at [levels] to drawables matching [isIn].
@@ -383,27 +370,6 @@ class SubdivideCorpusProbeTest {
 		val moved = KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, WarpLatticeForm(cell.form.controlPoints.copyOf().also { points -> points[0] += distance })) })
 
 		return model.copy(deformers = model.deformers.map { deformer -> if (deformer.id == warp.id) warp.copy(geometryGrid = moved) else deformer })
-	}
-
-	/**
-	 * Computes the uncapped vertex count of [mesh] after [levels] subdivisions.
-	 *
-	 * @param DrawableMesh mesh   The mesh.
-	 * @param Int          levels The subdivision level.
-	 * @return Long The vertex count.
-	 */
-	private fun vertexCountAfter(mesh: DrawableMesh, levels: Int): Long {
-		var vertices = mesh.vertexCount.toLong()
-		var edges = ElementTopology.ofMesh(mesh).edgeEndpoints.size / 2L
-		var triangles = mesh.indices.size / 3L
-
-		repeat(levels) {
-			vertices += edges
-			edges = edges * 2 + triangles * 3
-			triangles *= 4
-		}
-
-		return vertices
 	}
 
 	/**

@@ -35,15 +35,15 @@ internal class ModifierReach(
 	private val partByDrawable = authored.partByDrawable()
 	private val parentPartByPart = authored.parentPartByPart()
 
+	/** Diagnostics for enabled modifiers that cannot run on any drawable. */
+	val problems: List<ModifierProblem>
+		field = ArrayList<ModifierProblem>()
+
 	init {
 		for ((owner, modifiers) in authored.modifiersByOwner()) {
 			findRunnable(owner, modifiers)
 		}
 	}
-
-	/** Diagnostics for enabled modifiers that cannot run on any drawable. */
-	val problems: List<ModifierProblem>
-		field = ArrayList<ModifierProblem>()
 
 	/**
 	 * Returns the modifiers that run on [owner], in application order.

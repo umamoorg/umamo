@@ -16,10 +16,7 @@ import org.umamo.format.uma.UmaWriteException
  * @throws UmaWriteException If [value] is NaN or infinite.
  */
 internal fun finiteInline(value: Float, entryPath: String, path: String): Float {
-	if (!value.isFinite()) {
-		// UMA §4.1: JSON has no NaN or infinity.
-		throw UmaWriteException("$entryPath: $path", "$value cannot be written as JSON")
-	}
+	finiteInline(value.toDouble(), entryPath, path)
 
 	return value
 }

@@ -15,7 +15,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.deformersWithAncestors
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /** Empty key array for parameters referenced without keys (e.g. blend-shape limits). */
@@ -125,8 +125,8 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 	val copiedParts = partIds.map { id -> partById.getValue(id) }.map { part -> part.copy(children = part.children.filter(copiedChildren::contains)) }
 	val heldChildren = copiedParts.flatMapTo(HashSet()) { part -> part.children }
 	val parentsAbove =
-		(deformerIds + copiedDrawables.mapNotNull { drawable -> drawable.parentDeformerId })
-			.flatMapTo(HashSet()) { id -> deformerChain(id).map { deformer -> deformer.id } } - deformerIds
+		deformersWithAncestors(deformerIds + copiedDrawables.mapNotNull { drawable -> drawable.parentDeformerId })
+			.mapTo(HashSet()) { deformer -> deformer.id } - deformerIds
 	val tileIds = copiedDrawables.mapNotNullTo(HashSet()) { drawable -> drawable.atlasTileId }
 	val tiles = atlas.tiles.filter { tile -> tile.id in tileIds }
 	val sourceIds = tiles.mapNotNullTo(HashSet()) { tile -> tile.source?.sourceId }

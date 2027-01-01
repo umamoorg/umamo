@@ -49,18 +49,11 @@ class ModifierRefusalTest {
 			modify = { input -> ModifierResult.Modified(grown(input.geometry, input.geometry.mesh.vertexCount)) },
 		)
 
-	/** Appends one vertex with no refusal check. */
-	private val append = ModifierKind(ModifierKindId("test.append"), ModifierOwnerKind.entries.toSet()) { input -> ModifierResult.Modified(grown(input.geometry, 1)) }
-
-	private fun grown(geometry: DrawableGeometry, added: Int): DrawableGeometry {
-		val positions = geometry.mesh.positions + FloatArray(added * 2)
-
-		return geometry.copy(mesh = DrawableMesh.withLocalEqualToCanvas(positions, geometry.mesh.uvs + FloatArray(added * 2), geometry.mesh.indices, geometry.mesh.looseEdges))
-	}
+	private fun grown(geometry: DrawableGeometry, added: Int): DrawableGeometry = (1..added).fold(geometry) { soFar, _ -> soFar.withVertex() }
 
 	private fun doubling(limitedTo: Int = 100): List<ObjectModifier> = listOf(ObjectModifier(ModifierId("double"), double.id, "double", settings = mapOf(limit.name to ModifierValue.Number(limitedTo.toDouble()))))
 
-	private val appending = listOf(ObjectModifier(ModifierId("append"), append.id, "append"))
+	private val appending = listOf(ObjectModifier(ModifierId("append"), appendKind.id, "append"))
 
 	private fun drawable(id: DrawableId, vertexCount: Int, parent: DeformerId?): Drawable {
 		val positions = FloatArray(vertexCount * 2) { component -> component.toFloat() }
@@ -86,7 +79,7 @@ class ModifierRefusalTest {
 			rootPartId = null,
 		)
 
-	private fun PuppetModel.applied(previous: ModifiedPuppet? = null): ModifiedPuppet = withModifiersApplied(listOf(double, append).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose(), previous)
+	private fun PuppetModel.applied(previous: ModifiedPuppet? = null): ModifiedPuppet = withModifiersApplied(listOf(double, appendKind).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose(), previous)
 
 	private fun ModifiedPuppet.counts(): List<Int> = model.drawables.map { drawable -> drawable.mesh?.vertexCount ?: 0 }
 
@@ -146,7 +139,7 @@ class ModifierRefusalTest {
 	fun aFaultInTheCheckStopsTheModifierAlone() {
 		val faulty = ModifierKind(ModifierKindId("test.faulty"), ModifierOwnerKind.entries.toSet(), refusal = { _, _ -> error("broken") }, modify = { input -> ModifierResult.Modified(grown(input.geometry, 50)) })
 		val model = puppet(onOuter = listOf(ObjectModifier(ModifierId("faulty"), faulty.id, "faulty")) + appending)
-		val result = model.withModifiersApplied(listOf(faulty, append).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose())
+		val result = model.withModifiersApplied(listOf(faulty, appendKind).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose())
 
 		assertEquals(listOf(4, 5), result.counts())
 		assertIs<ModifierProblemReason.Failed>(result.problems.single().reason)

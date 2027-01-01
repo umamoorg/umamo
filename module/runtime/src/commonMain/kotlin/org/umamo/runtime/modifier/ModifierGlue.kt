@@ -23,15 +23,6 @@ import org.umamo.runtime.model.edgeKeyOf
 data class UnevenSeam(val meshA: DrawableId, val meshB: DrawableId)
 
 /**
- * Returns whether two meshes share the same vertex count, triangles, and loose edges, ignoring vertex positions.
- *
- * @param DrawableMesh other The mesh to compare against.
- * @return Boolean True when topology matches.
- */
-internal fun DrawableMesh.isConnectedLike(other: DrawableMesh): Boolean =
-	vertexCount == other.vertexCount && indices.contentEquals(other.indices) && looseEdges.contentEquals(other.looseEdges)
-
-/**
  * One endpoint mesh of a glue after modifier evaluation.
  *
  * @property DrawableMesh mesh         The mesh.

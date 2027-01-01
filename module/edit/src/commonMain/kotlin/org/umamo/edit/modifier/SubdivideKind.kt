@@ -109,17 +109,15 @@ internal class SubdivisionLevel(
  */
 internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit: Int): List<SubdivisionLevel>? {
 	val levels = ArrayList<SubdivisionLevel>(levelCount)
-	var vertexCount = mesh.vertexCount
-	var indices = mesh.indices
-	var looseEdges = mesh.looseEdges
+	var topology = ElementTopology.ofMesh(mesh)
 
 	// Reject oversized meshes upfront because cost grows roughly fourfold per level.
-	if (subdividedVertexCount(mesh, levelCount) > vertexLimit) {
+	if (subdividedVertexCount(topology, levelCount) > vertexLimit) {
 		return null
 	}
 
 	while (levels.size < levelCount) {
-		val edgeEndpoints = ElementTopology(vertexCount, indices, cornersPerFace = 3, looseEdges).edgeEndpoints
+		val edgeEndpoints = topology.edgeEndpoints
 		val edgeCount = edgeEndpoints.size / 2
 
 		if (edgeCount == 0) {
@@ -129,14 +127,12 @@ internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit:
 		val midpointBySide = HashMap<Long, Int>(edgeEndpoints.size)
 
 		for (edgeIndex in 0 until edgeCount) {
-			midpointBySide[packUndirectedPair(edgeEndpoints[edgeIndex * 2], edgeEndpoints[edgeIndex * 2 + 1])] = vertexCount + edgeIndex
+			midpointBySide[packUndirectedPair(edgeEndpoints[edgeIndex * 2], edgeEndpoints[edgeIndex * 2 + 1])] = topology.vertexCount + edgeIndex
 		}
 
-		val level = SubdivisionLevel(edgeEndpoints, splitTriangles(indices, midpointBySide), splitEdges(looseEdges, midpointBySide))
+		val level = SubdivisionLevel(edgeEndpoints, splitTriangles(topology.faceCorners, midpointBySide), splitEdges(topology.looseEdges, midpointBySide))
 		levels.add(level)
-		vertexCount += edgeCount
-		indices = level.indices
-		looseEdges = level.looseEdges
+		topology = ElementTopology(topology.vertexCount + edgeCount, level.indices, cornersPerFace = 3, level.looseEdges)
 	}
 
 	return levels
@@ -149,10 +145,19 @@ internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit:
  * @param Int          levelCount Number of subdivision levels.
  * @return Long Exact vertex count, or slightly higher when duplicate triangles share the same corners.
  */
-internal fun subdividedVertexCount(mesh: DrawableMesh, levelCount: Int): Long {
-	var vertexCount = mesh.vertexCount.toLong()
-	var edgeCount = ElementTopology.ofMesh(mesh).edgeEndpoints.size / 2L
-	var triangleCount = mesh.indices.size / 3L
+fun subdividedVertexCount(mesh: DrawableMesh, levelCount: Int): Long = subdividedVertexCount(ElementTopology.ofMesh(mesh), levelCount)
+
+/**
+ * Estimates the vertex count of a triangle mesh after [levelCount] subdivisions, sharing edges the caller already built.
+ *
+ * @param ElementTopology topology   The mesh's topology.
+ * @param Int             levelCount Number of subdivision levels.
+ * @return Long Exact vertex count, or slightly higher when duplicate triangles share the same corners.
+ */
+private fun subdividedVertexCount(topology: ElementTopology, levelCount: Int): Long {
+	var vertexCount = topology.vertexCount.toLong()
+	var edgeCount = topology.edgeEndpoints.size / 2L
+	var triangleCount = topology.faceCount.toLong()
 
 	repeat(levelCount) {
 		vertexCount += edgeCount

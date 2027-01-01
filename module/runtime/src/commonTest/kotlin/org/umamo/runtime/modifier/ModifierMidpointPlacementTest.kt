@@ -29,24 +29,11 @@ class ModifierMidpointPlacementTest {
 	private val apart = DrawableId("apart")
 	private val calls = mutableListOf<String>()
 
-	/** Bisects every loose edge in the mesh. */
+	/** [halveKind], recording each split in [calls]. */
 	private val halve =
-		ModifierKind(ModifierKindId("test.halve"), ModifierOwnerKind.entries.toSet()) { input ->
+		ModifierKind(halveKind.id, halveKind.owners, halveKind.settings) { input ->
 			calls.add("split")
-			val mesh = input.geometry.mesh
-			val edges = mesh.looseEdges.toList().chunked(2)
-			val positions = mesh.localPositions + edges.flatMap { (low, high) -> (0..1).map { axis -> (mesh.localPositions[low * 2 + axis] + mesh.localPositions[high * 2 + axis]) / 2f } }
-			val uvs = mesh.uvs + FloatArray(edges.size * 2)
-			val halves = edges.withIndex().flatMap { (edge, ends) -> ends.flatMap { end -> listOf(end, mesh.vertexCount + edge) } }
-
-			ModifierResult.Modified(input.geometry.copy(mesh = DrawableMesh(positions, positions, uvs, IntArray(0), halves.toIntArray())), mesh.looseEdges)
-		}
-
-	private val append =
-		ModifierKind(ModifierKindId("test.append"), ModifierOwnerKind.entries.toSet()) { input ->
-			val mesh = input.geometry.mesh
-			val positions = mesh.localPositions + FloatArray(2)
-			ModifierResult.Modified(input.geometry.copy(mesh = DrawableMesh(positions, positions, mesh.uvs + FloatArray(2), mesh.indices, mesh.looseEdges)))
+			halveKind.modify(input)
 		}
 
 	/** Returns this geometry with added vertices shifted by [distance] along both axes. */
@@ -102,7 +89,7 @@ class ModifierMidpointPlacementTest {
 	}
 
 	private fun PuppetModel.applied(previous: ModifiedPuppet? = null): ModifiedPuppet =
-		withModifiersApplied(listOf(halve, append).associateBy { kind -> kind.id }, ModifierUse.Viewport, restPose, previous).also { result -> assertEquals(emptyList(), result.problems) }
+		withModifiersApplied(listOf(halve, appendKind).associateBy { kind -> kind.id }, ModifierUse.Viewport, restPose, previous).also { result -> assertEquals(emptyList(), result.problems) }
 
 	private fun ModifiedPuppet.meshOf(id: DrawableId): DrawableMesh = assertNotNull(model.drawables.single { drawable -> drawable.id == id }.mesh)
 
@@ -129,7 +116,7 @@ class ModifierMidpointPlacementTest {
 
 	@Test
 	fun aKindThatNamesNoMidpointsHasNonePlaced() {
-		assertEquals(emptyList(), callsDuring { puppet(stack(append)).applied() })
+		assertEquals(emptyList(), callsDuring { puppet(stack(appendKind)).applied() })
 	}
 
 	/** Editing placement dependencies re-runs placement without re-splitting, and preserves instances when positions are unchanged. */

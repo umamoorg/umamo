@@ -2,7 +2,6 @@ package org.umamo.runtime.modifier
 
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
-import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.Glue
@@ -31,35 +30,9 @@ class ModifierGlueTest {
 	private val chain = intArrayOf(0, 1, 1, 2, 0, 3)
 	private val seam = Glue(left, right, listOf(GluePair(0, 2, 0.25f, 0.75f), GluePair(1, 1, 0.5f, 0.5f), GluePair(2, 0, 1f, 0f)), intensity = 0.5f, id = "Seam")
 
-	private val times = ModifierSetting.Whole("times", default = 1)
+	private fun halving(count: Int): ObjectModifier = ObjectModifier(ModifierId("halve$count"), halveKind.id, "halve", settings = mapOf(halveTimes.name to ModifierValue.Number(count.toDouble())))
 
-	/** Bisects every loose edge [times] times. */
-	private val halve =
-		ModifierKind(ModifierKindId("test.halve"), ModifierOwnerKind.entries.toSet(), listOf(times)) { input ->
-			var mesh = input.geometry.mesh
-			val ends = ArrayList<Int>()
-
-			repeat(times.readFrom(input.settings)) {
-				val edges = mesh.looseEdges.toList().chunked(2)
-				val positions = mesh.positions + edges.flatMap { (first, second) -> (0..1).map { axis -> (mesh.positions[first * 2 + axis] + mesh.positions[second * 2 + axis]) / 2f } }
-				val halves = edges.withIndex().flatMap { (edge, pair) -> pair.flatMap { end -> listOf(end, mesh.vertexCount + edge) } }
-				ends.addAll(edges.flatten())
-				mesh = DrawableMesh(positions, positions, positions, mesh.indices, halves.toIntArray())
-			}
-
-			ModifierResult.Modified(DrawableGeometry(mesh, null, emptyList(), null), ends.toIntArray())
-		}
-
-	/** Appends one non-midpoint vertex without recording midpoint ends. */
-	private val append =
-		ModifierKind(ModifierKindId("test.append"), ModifierOwnerKind.entries.toSet()) { input ->
-			val positions = input.geometry.mesh.positions + floatArrayOf(50f, 50f)
-			ModifierResult.Modified(DrawableGeometry(DrawableMesh(positions, positions, positions, input.geometry.mesh.indices, input.geometry.mesh.looseEdges), null, emptyList(), null))
-		}
-
-	private fun halving(count: Int): ObjectModifier = ObjectModifier(ModifierId("halve$count"), halve.id, "halve", settings = mapOf(times.name to ModifierValue.Number(count.toDouble())))
-
-	private val appending = ObjectModifier(ModifierId("append"), append.id, "append")
+	private val appending = ObjectModifier(ModifierId("append"), appendKind.id, "append")
 
 	private fun drawable(id: DrawableId, positions: FloatArray, edges: IntArray, modifiers: List<ObjectModifier>, indices: IntArray = IntArray(0)): Drawable =
 		Drawable(
@@ -92,7 +65,7 @@ class ModifierGlueTest {
 		)
 
 	private fun PuppetModel.applied(previous: ModifiedPuppet? = null): ModifiedPuppet =
-		withModifiersApplied(listOf(halve, append).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose(), previous).also { result ->
+		withModifiersApplied(listOf(halveKind, appendKind).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose(), previous).also { result ->
 			assertEquals(emptyList(), result.problems)
 		}
 
