@@ -261,6 +261,34 @@ class SubdivideKindTest {
 		assertEquals(listOf(SUBDIVIDE_VERTEX_LIMIT.toString()), refused.arguments)
 	}
 
+	/** The count a mesh is refused by is the one splitting it gives, at every level and with edges of no face. */
+	@Test
+	fun theVertexCountIsKnownBeforeAnythingIsSplit() {
+		for (mesh in listOf(strip(), strip(looseEdges = intArrayOf(0, 3)))) {
+			for (levels in 1..4) {
+				assertEquals(subdivide(geometryOf(mesh), levels).mesh.vertexCount.toLong(), subdividedVertexCount(mesh, levels), "$levels levels")
+			}
+		}
+	}
+
+	/** The meshes of one Subdivide count together, and one that is too large to split counts as it stays. */
+	@Test
+	fun tooManyVerticesTogetherAreRefused() {
+		val meshes = listOf(strip(), strip())
+
+		assertNull(refusalOfTotal(meshes, levelCount = 2, vertexLimit = 50))
+		assertEquals(listOf("49"), refusalOfTotal(meshes, levelCount = 2, vertexLimit = 49)?.arguments)
+
+		// Every triangle has corners of its own, so one level turns 3 vertices into 6.
+		val large = DrawableMesh.withLocalEqualToCanvas(FloatArray(SUBDIVIDE_VERTEX_LIMIT + 2), FloatArray(SUBDIVIDE_VERTEX_LIMIT + 2), IntArray((SUBDIVIDE_VERTEX_LIMIT + 2) / 2) { corner -> corner })
+		assertNull(refusalOfTotal(listOf(large), levelCount = 1, vertexLimit = large.vertexCount))
+		assertNotNull(refusalOfTotal(listOf(large), levelCount = 1, vertexLimit = large.vertexCount - 1))
+
+		val refused = assertNotNull(assertNotNull(subdivideKind.refusal)(List(200_000) { strip() }, mapOf(subdivideLevels.name to ModifierValue.Number(2.0))))
+		assertEquals("notice.modifier.subdivide.tooManyVerticesTogether", refused.messageKey)
+		assertEquals(listOf("3000000"), refused.arguments)
+	}
+
 	/** Two runs over one mesh agree, since what was split is compared and glued by vertex index. */
 	@Test
 	fun twoRunsAgree() {

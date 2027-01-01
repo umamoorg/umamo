@@ -149,7 +149,7 @@ class ModifierApplyTest {
 	}
 
 	private fun PuppetModel.applied(vararg kinds: ModifierKind, use: ModifierUse = ModifierUse.Viewport, previous: ModifiedPuppet? = null): ModifiedPuppet =
-		withModifiersApplied(kinds.associateBy { kind -> kind.id }, use, ::restsOf, previous)
+		withModifiersApplied(kinds.associateBy { kind -> kind.id }, use, TestRestPose(::restsOf), previous)
 
 	private fun ModifiedPuppet.drawable(id: DrawableId): Drawable = model.drawables.single { drawable -> drawable.id == id }
 
@@ -261,7 +261,7 @@ class ModifierApplyTest {
 		val registration = registry.register(tagKind)
 		val model = rig.withDrawable(arm) { drawable -> drawable.copy(modifiers = tags(1)) }
 
-		fun applied(previous: ModifiedPuppet?): ModifiedPuppet = model.withModifiersApplied(registry.kinds, ModifierUse.Viewport, ::restsOf, previous)
+		fun applied(previous: ModifiedPuppet?): ModifiedPuppet = model.withModifiersApplied(registry.kinds, ModifierUse.Viewport, TestRestPose(::restsOf), previous)
 
 		val before = applied(null)
 		registration.dispose()

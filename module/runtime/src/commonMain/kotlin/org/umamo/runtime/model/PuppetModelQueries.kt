@@ -225,6 +225,27 @@ fun PuppetModel.drawablesByPartSubtree(): Map<PartId, List<DrawableId>> {
 }
 
 /**
+ * The drawables each glued drawable is joined with, directly or through others, itself included.
+ *
+ * @return Map<DrawableId, Set<DrawableId>> Glued drawable to its group, one set for all of a group's members.
+ */
+fun PuppetModel.glueGroups(): Map<DrawableId, Set<DrawableId>> {
+	val groups = HashMap<DrawableId, MutableSet<DrawableId>>()
+
+	for (glue in glues) {
+		val group = groups.getOrPut(glue.meshA) { linkedSetOf(glue.meshA) }
+		val joining = groups.getOrPut(glue.meshB) { linkedSetOf(glue.meshB) }
+
+		if (joining !== group) {
+			group.addAll(joining)
+			joining.forEach { drawableId -> groups[drawableId] = group }
+		}
+	}
+
+	return groups
+}
+
+/**
  * Part id to the part that owns it, for the parts nested under another part.  A top-level part (one sitting
  * in [PuppetModel.rootChildren]) has no entry.  Part membership lives only in the org tree - there is no
  * back-pointer on [Part] - so this is the part-side counterpart of [partByDrawable], recomputed from the
@@ -235,10 +256,10 @@ fun PuppetModel.drawablesByPartSubtree(): Map<PartId, List<DrawableId>> {
 fun PuppetModel.parentPartByPart(): Map<PartId, PartId> {
 	val parentOf = HashMap<PartId, PartId>(parts.size)
 
-	for (part in parts) {
-		for (child in part.children) {
+	for ((id, _, children) in parts) {
+		for (child in children) {
 			if (child is OrgChild.Part) {
-				parentOf[child.id] = part.id
+				parentOf[child.id] = id
 			}
 		}
 	}

@@ -1,7 +1,9 @@
 package org.umamo.edit.modifier
 
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
@@ -10,6 +12,7 @@ import org.umamo.runtime.modifier.ModifierId
 import org.umamo.runtime.modifier.ModifierKindRegistry
 import org.umamo.runtime.modifier.ModifierUse
 import org.umamo.runtime.modifier.ObjectModifier
+import org.umamo.runtime.modifier.RestPose
 import org.umamo.runtime.modifier.withModifiersApplied
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +31,16 @@ class UmamoModifierKindsTest {
 			geometryGrid = null,
 		)
 
+	/** A default pose that draws the quad as it is, so no midpoint has to move. */
+	private val unposed =
+		object : RestPose {
+			override fun restsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? = null
+
+			override fun placeMidpoints(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry = split
+
+			override fun placeGluedMidpoints(model: PuppetModel, midpointEnds: Map<DrawableId, IntArray>): Map<DrawableId, DrawableGeometry> = emptyMap()
+		}
+
 	@Test
 	fun everyKindRegistersAndAppliesWithItsDefaults() {
 		val registry = ModifierKindRegistry()
@@ -38,7 +51,7 @@ class UmamoModifierKindsTest {
 		for (kind in umamoModifierKinds) {
 			val drawable = quad.copy(modifiers = listOf(ObjectModifier(ModifierId("only"), kind.id, kind.id.raw)))
 			val puppet = PuppetModel(emptyList(), emptyList(), emptyList(), listOf(drawable), listOf(OrgChild.Drawable(drawable.id)), rootPartId = null)
-			val applied = puppet.withModifiersApplied(registry.kinds, ModifierUse.Viewport, restsOf = { _, _, _ -> null })
+			val applied = puppet.withModifiersApplied(registry.kinds, ModifierUse.Viewport, unposed)
 
 			assertEquals(emptyList(), applied.problems, kind.id.raw)
 			assertNotSame(quad.mesh, applied.model.drawables.single().mesh, "${kind.id.raw} did something")

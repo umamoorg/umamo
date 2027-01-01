@@ -22,11 +22,36 @@ val subdivideLevels = ModifierSetting.Whole("levels", default = 1, range = 1..4)
 /** The most vertices a mesh may have once subdivided.  Every keyform holds an offset per vertex, so each level takes about four times the memory of the one before. */
 internal const val SUBDIVIDE_VERTEX_LIMIT = 250_000
 
+/** The most vertices all the meshes of one Subdivide may have together, since one on a part or a deformer can reach a whole puppet. */
+internal const val SUBDIVIDE_TOTAL_VERTEX_LIMIT = 3_000_000
+
 /**
  * Puts a vertex in the middle of every edge, so each triangle becomes four.  A mesh under a bent warp or on several
  * bones then follows the bend instead of cutting across it.
  */
-val subdivideKind = ModifierKind(ModifierKindId("umamo.subdivide"), ModifierOwnerKind.entries.toSet(), listOf(subdivideLevels), ::subdivide)
+val subdivideKind =
+	ModifierKind(
+		ModifierKindId("umamo.subdivide"),
+		ModifierOwnerKind.entries.toSet(),
+		listOf(subdivideLevels),
+		refusal = { meshes, settings -> refusalOfTotal(meshes, subdivideLevels.readFrom(settings), SUBDIVIDE_TOTAL_VERTEX_LIMIT) },
+		modify = ::subdivide,
+	)
+
+/**
+ * Refuses to subdivide any of [meshes] when they would have too many vertices together.
+ *
+ * @param List<DrawableMesh> meshes      The meshes one Subdivide reaches.
+ * @param Int                levelCount  How many levels it makes.
+ * @param Int                vertexLimit The most vertices they may have together.
+ * @return ModifierResult.Refused? The refusal, or null within the limit.
+ */
+internal fun refusalOfTotal(meshes: List<DrawableMesh>, levelCount: Int, vertexLimit: Int): ModifierResult.Refused? {
+	// A mesh that is too large on its own is left as it is, and then counts as it is.
+	val total = meshes.sumOf { mesh -> subdividedVertexCount(mesh, levelCount).takeIf { count -> count <= SUBDIVIDE_VERTEX_LIMIT } ?: mesh.vertexCount.toLong() }
+
+	return if (total > vertexLimit) ModifierResult.Refused("notice.modifier.subdivide.tooManyVerticesTogether", listOf(vertexLimit.toString())) else null
+}
 
 /**
  * Subdivides one mesh, or refuses it whole rather than giving it fewer levels than asked for.
@@ -87,16 +112,17 @@ internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit:
 	var indices = mesh.indices
 	var looseEdges = mesh.looseEdges
 
+	// Each level takes about four times as long as the one before, so a mesh that is too large is refused before the first.
+	if (subdividedVertexCount(mesh, levelCount) > vertexLimit) {
+		return null
+	}
+
 	while (levels.size < levelCount) {
 		val edgeEndpoints = ElementTopology(vertexCount, indices, cornersPerFace = 3, looseEdges).edgeEndpoints
 		val edgeCount = edgeEndpoints.size / 2
 
 		if (edgeCount == 0) {
 			break
-		}
-
-		if (vertexCount + edgeCount > vertexLimit) {
-			return null
 		}
 
 		val midpointBySide = HashMap<Long, Int>(edgeEndpoints.size)
@@ -113,6 +139,28 @@ internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit:
 	}
 
 	return levels
+}
+
+/**
+ * How many vertices a mesh has once subdivided.
+ *
+ * @param DrawableMesh mesh       The mesh.
+ * @param Int          levelCount The number of levels.
+ * @return Long The count, or a little over it where two triangles have the same corners.
+ */
+internal fun subdividedVertexCount(mesh: DrawableMesh, levelCount: Int): Long {
+	var vertexCount = mesh.vertexCount.toLong()
+	var edgeCount = ElementTopology.ofMesh(mesh).edgeEndpoints.size / 2L
+	var triangleCount = mesh.indices.size / 3L
+
+	repeat(levelCount) {
+		vertexCount += edgeCount
+		// Every edge becomes two, and every triangle gains the three sides of its middle one.
+		edgeCount = edgeCount * 2 + triangleCount * 3
+		triangleCount *= 4
+	}
+
+	return vertexCount
 }
 
 /**

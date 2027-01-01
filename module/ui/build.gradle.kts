@@ -185,4 +185,6 @@ umamoTestCorpus {
 	// The mesh regeneration probe's extra rigs, comma-separated and explicit-only: by default it reads
 	// cmo3.sample alone, so a plain jvmTest never meshes the whole corpus.
 	sample("meshTransfer.samples")
+	// The Subdivide probe's extra puppets, .cmo3 or .moc3, comma-separated and explicit-only like the one above.
+	sample("subdivide.samples")
 }

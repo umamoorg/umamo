@@ -92,7 +92,7 @@ class ModifierGlueTest {
 		)
 
 	private fun PuppetModel.applied(previous: ModifiedPuppet? = null): ModifiedPuppet =
-		withModifiersApplied(listOf(halve, append).associateBy { kind -> kind.id }, ModifierUse.Viewport, restsOf = { _, _, _ -> null }, previous).also { result ->
+		withModifiersApplied(listOf(halve, append).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose(), previous).also { result ->
 			assertEquals(emptyList(), result.problems)
 		}
 

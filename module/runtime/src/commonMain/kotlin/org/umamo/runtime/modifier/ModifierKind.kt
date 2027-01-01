@@ -2,6 +2,7 @@ package org.umamo.runtime.modifier
 
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableGeometry
+import org.umamo.runtime.model.DrawableMesh
 
 /** Given twice in [ModifierResult.Modified.midpointEnds] for an added vertex that lies halfway between no two others. */
 const val NOT_A_MIDPOINT = -1
@@ -13,12 +14,16 @@ const val NOT_A_MIDPOINT = -1
  * @property ModifierKindId           id       Namespaced identifier referenced by [ObjectModifier.kindId].
  * @property Set<ModifierOwnerKind>   owners   Object kinds to which this modifier may be attached.
  * @property List<ModifierSetting<*>> settings Setting schemas in display order.
+ * @property Function?                refusal  Judges every mesh one modifier is about to change at once, and refuses them
+ *                                             all or returns null.  Goes by their vertex counts, triangles, and loose edges
+ *                                             alone, since it is not called again while those stay the same.
  * @property Function                 modify   Pure, thread-safe transformation applied to one mesh.
  */
 class ModifierKind(
 	val id: ModifierKindId,
 	val owners: Set<ModifierOwnerKind>,
 	val settings: List<ModifierSetting<*>> = emptyList(),
+	val refusal: ((meshes: List<DrawableMesh>, settings: Map<String, ModifierValue>) -> ModifierResult.Refused?)? = null,
 	val modify: (ModifierInput) -> ModifierResult,
 )
 
@@ -53,8 +58,9 @@ sealed interface ModifierResult {
 	 *
 	 * Existing vertices must remain first and in their original order; newly added vertices follow them.
 	 *
-	 * Naming the ends of a midpoint is what keeps a glued seam closed at it: between two glued vertices, it is glued to
-	 * the midpoint between their partners.
+	 * Naming the ends of a midpoint keeps the art where it was: the midpoint is moved to where the default pose draws the
+	 * middle of its edge, which halfway in a bent warp's space is not, and between two glued vertices it is glued to the
+	 * midpoint between their partners.
 	 *
 	 * @property DrawableGeometry geometry     The resulting geometry, or the input instance when unchanged.
 	 * @property IntArray         midpointEnds For each added vertex in order, the two vertices before it that it lies halfway

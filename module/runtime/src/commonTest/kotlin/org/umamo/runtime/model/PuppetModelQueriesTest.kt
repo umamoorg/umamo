@@ -3,6 +3,7 @@ package org.umamo.runtime.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Unit-tests the per-drawable queries in PuppetModelQueries: pickable sets exclude hidden and
@@ -100,5 +101,18 @@ class PuppetModelQueriesTest {
 		assertEquals("Face", names[meshedId])
 		// Root-level drawables have no owning part, so no label entry.
 		assertNull(names[hiddenId])
+	}
+
+	/** Drawables glued through others are one group, in whatever order the glues name them. */
+	@Test
+	fun glueGroupsReachThroughOtherDrawables() {
+		val ids = List(6) { index -> DrawableId("glued$index") }
+		val glues = listOf(0 to 1, 2 to 3, 4 to 5, 1 to 2, 3 to 0).map { (first, second) -> Glue(ids[first], ids[second], emptyList()) }
+		val groups = model().copy(glues = glues).glueGroups()
+
+		assertEquals(ids.toSet(), groups.keys, "a drawable with no glue is in none")
+		assertEquals(ids.take(4).toSet(), groups[ids[3]])
+		assertEquals(ids.takeLast(2).toSet(), groups[ids[4]])
+		assertTrue(ids.take(4).all { id -> groups[id] === groups[ids[0]] }, "the members share one set")
 	}
 }

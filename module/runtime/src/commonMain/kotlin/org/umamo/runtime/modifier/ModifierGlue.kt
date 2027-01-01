@@ -26,6 +26,15 @@ import org.umamo.runtime.model.edgeKeyOf
 data class UnevenSeam(val meshA: DrawableId, val meshB: DrawableId)
 
 /**
+ * Returns whether two meshes have the same vertex count, triangles, and loose edges, wherever their vertices are.
+ *
+ * @param DrawableMesh other The mesh to compare against.
+ * @return Boolean True when they match.
+ */
+internal fun DrawableMesh.isConnectedLike(other: DrawableMesh): Boolean =
+	vertexCount == other.vertexCount && indices.contentEquals(other.indices) && looseEdges.contentEquals(other.looseEdges)
+
+/**
  * One mesh of a glue after its modifiers.
  *
  * @property DrawableMesh mesh         The mesh.
@@ -42,10 +51,7 @@ internal class GluedMesh(val mesh: DrawableMesh, val midpointEnds: IntArray) {
 	 * @return Boolean True when both have the same midpoints and edges.
 	 */
 	fun isSplitLike(other: GluedMesh): Boolean =
-		mesh.vertexCount == other.mesh.vertexCount &&
-			midpointEnds.contentEquals(other.midpointEnds) &&
-			mesh.indices.contentEquals(other.mesh.indices) &&
-			mesh.looseEdges.contentEquals(other.mesh.looseEdges)
+		midpointEnds.contentEquals(other.midpointEnds) && mesh.isConnectedLike(other.mesh)
 
 	/**
 	 * Calls [visit] for every midpoint, in order.
