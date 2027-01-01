@@ -20,6 +20,7 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.brush.RelaxMethod
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
@@ -90,7 +91,7 @@ class BrushSettingsStoreTest {
 			val half = full.copy(strength = 0.5f)
 
 			assertEquals(
-				mapOf(BrushKind.Grab to full, BrushKind.Push to half, BrushKind.Smooth to half, BrushKind.Pinch to half),
+				mapOf(BrushKind.Grab to full, BrushKind.Push to half, BrushKind.Relax to half, BrushKind.Pinch to half),
 				BrushKind.entries.associateWith { brush -> store[brush] },
 			)
 		}
@@ -105,7 +106,7 @@ class BrushSettingsStoreTest {
 						"""{"viewport":{"brush":{
 							"grab":{"size":9000,"strength":0.25,"falloff":"wobbly","selectedOnly":true,"connectedOnly":"true"},
 							"push":{"size":"80","strength":-1,"falloff":"sharp","selectedOnly":7},
-							"smooth":{"size":[80],"strength":1.5,"lockBorders":true},
+							"relax":{"size":[80],"strength":1.5,"lockBorders":true,"method":"wobbly"},
 							"pinch":12
 						}}}""",
 					),
@@ -113,7 +114,7 @@ class BrushSettingsStoreTest {
 
 			assertEquals(BrushSettings(40f, 0.25f, ProportionalFalloff.Smooth, selectedOnly = true), store[BrushKind.Grab])
 			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Sharp), store[BrushKind.Push])
-			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Smooth, lockBorders = true), store[BrushKind.Smooth])
+			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Smooth, lockBorders = true), store[BrushKind.Relax])
 			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Smooth), store[BrushKind.Pinch])
 		}
 
@@ -145,26 +146,27 @@ class BrushSettingsStoreTest {
 		runTest {
 			val settings = loadSettings()
 			val store = storeOver(settings)
-			store.update(BrushKind.Smooth) { brush -> brush.copy(strength = 0.75f, lockBorders = true) }
+			store.update(BrushKind.Relax) { brush -> brush.copy(strength = 0.75f, lockBorders = true, relaxMethod = RelaxMethod.Hc) }
 			store.update(BrushKind.Pinch) { brush -> brush.copy(size = 90f) }
 			store.update(BrushKind.Pinch) { brush -> brush.copy(size = 40f) }
 			store.writeNow()
 
-			assertEquals(2, storage.writes, "a value changed back is not a change")
+			assertEquals(3, storage.writes, "a value changed back is not a change")
 			assertEquals(BrushSettings(40f, 1f, ProportionalFalloff.Smooth), store[BrushKind.Grab])
-			assertEquals(0.75, settings.getDouble("viewport.brush.smooth.strength"))
+			assertEquals(0.75, settings.getDouble("viewport.brush.relax.strength"))
 			val file = fileSystem.read(configDirectory / "settings.json") { readUtf8() }
 			val storedNames = Regex("\"(\\w+)\":").findAll(file).map { match -> match.groupValues[1] }.toSet()
-			assertEquals(setOf("viewport", "brush", "smooth", "strength", "lockBorders"), storedNames)
+			assertEquals(setOf("viewport", "brush", "relax", "strength", "lockBorders", "method"), storedNames)
+			assertEquals("hc", settings.getString("viewport.brush.relax.method"))
 
 			store.writeNow()
 			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS * 2)
 			runCurrent()
-			assertEquals(2, storage.writes, "and nothing is written twice")
+			assertEquals(3, storage.writes, "and nothing is written twice")
 
-			store.update(BrushKind.Grab) { brush -> brush.copy(lockBorders = true) }
+			store.update(BrushKind.Grab) { brush -> brush.copy(lockBorders = true, relaxMethod = RelaxMethod.Geometry) }
 			store.writeNow()
-			assertEquals(2, storage.writes, "nor is a setting the brush does not have")
+			assertEquals(3, storage.writes, "nor is a setting the brush does not have")
 		}
 
 	/** Out-of-range size and strength values clamp to their bounds. */
@@ -217,7 +219,7 @@ class BrushSettingsStoreTest {
 			assertEquals(atFirst, store[BrushKind.Grab])
 
 			store.stepBrushStrength(BrushKind.Grab, -5f)
-			assertEquals(0.5f, store[BrushKind.Smooth].strength, "the other brushes keep theirs")
+			assertEquals(0.5f, store[BrushKind.Relax].strength, "the other brushes keep theirs")
 			assertEquals(0, storage.writes, "nothing is written while it turns")
 			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS + 1)
 			runCurrent()
@@ -304,7 +306,8 @@ class BrushSettingsStoreTest {
 						falloff = ProportionalFalloff.entries[3 + brush.ordinal],
 						selectedOnly = true,
 						connectedOnly = true,
-						lockBorders = brush == BrushKind.Smooth,
+						lockBorders = brush == BrushKind.Relax,
+						relaxMethod = if (brush == BrushKind.Relax) RelaxMethod.Geometry else RelaxMethod.Laplacian,
 					)
 				}
 
@@ -354,17 +357,17 @@ class BrushSettingsStoreTest {
 			mainClock.advanceTimeByFrame()
 			assertEquals(BrushKind.Grab, store().lastBrush)
 
-			session.beginBrush(BrushKind.Smooth, AREA_ID)
+			session.beginBrush(BrushKind.Relax, AREA_ID)
 			mainClock.advanceTimeByFrame()
-			assertEquals(BrushKind.Smooth, store().lastBrush)
+			assertEquals(BrushKind.Relax, store().lastBrush)
 
 			session.clearBrush()
 			mainClock.advanceTimeByFrame()
-			assertEquals(BrushKind.Smooth, store().lastBrush)
+			assertEquals(BrushKind.Relax, store().lastBrush)
 
 			session = gizmoEditSession()
 			mainClock.advanceTimeByFrame()
-			assertEquals(BrushKind.Smooth, store().lastBrush)
+			assertEquals(BrushKind.Relax, store().lastBrush)
 		}
 
 	/** Disarming Circle select or switching to Box select flushes its size immediately. */

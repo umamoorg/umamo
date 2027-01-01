@@ -8,12 +8,14 @@ import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginMeshOperator
+import org.umamo.edit.transform.beginUvOperator
 import org.umamo.edit.transform.brushArmedIn
 import org.umamo.edit.transform.toggleBrush
 import org.umamo.runtime.model.ElementOwner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -31,6 +33,9 @@ private const val OTHER_AREA = "area-other"
  */
 class ArmedBrushTest {
 	private val grabBrush = ArmedBrush(BrushKind.Grab, BRUSH_AREA)
+
+	/** The Grab brush as a UV editor arms it. */
+	private val uvGrabBrush = ArmedBrush(BrushKind.Grab, BRUSH_AREA, editsUvs = true)
 
 	/**
 	 * Creates an Edit-mode session over the lattice rig with [target] active and all elements selected.
@@ -83,11 +88,84 @@ class ArmedBrushTest {
 	}
 
 	@Test
+	fun aBrushOverUvsIsArmedOnlyWhileMeshesAreEdited() {
+		val inObjectMode = EditorSession(PoseLatticeTestRig.model())
+		val onLattice = editing(SelectionTarget.Deformer(cage))
+		val onBone = editing(SelectionTarget.Deformer(turn))
+		val posing = PoseLatticeTestRig.posing(listOf(SelectionTarget.Deformer(cage)))
+
+		for ((name, session) in listOf("Object mode" to inObjectMode, "a lattice" to onLattice, "a bone" to onBone, "a posed lattice" to posing)) {
+			session.beginBrush(BrushKind.Grab, BRUSH_AREA, editsUvs = true)
+			assertNull(session.armedBrush.value, "$name has no UVs to brush")
+		}
+
+		val onMesh = editing(SelectionTarget.Drawable(art))
+		onMesh.beginBrush(BrushKind.Grab, BRUSH_AREA, editsUvs = true)
+		assertEquals(uvGrabBrush, onMesh.armedBrush.value)
+		onMesh.toggleBrush(BrushKind.Grab, BRUSH_AREA, editsUvs = true)
+		assertNull(onMesh.armedBrush.value)
+	}
+
+	@Test
+	fun leavingTheMeshPutsABrushOverUvsDown() {
+		val leaveMesh =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"Object mode" to { session -> session.toggleEditMode() },
+				"a lattice" to { session -> session.switchEditOwner(ElementOwner.Deformer(cage)) },
+				"a bone" to { session -> session.switchEditOwner(ElementOwner.Bone(turn)) },
+				"Pose mode" to { session -> session.setMode(EditorMode.Pose) },
+			)
+
+		for ((name, leave) in leaveMesh) {
+			val session = editing(SelectionTarget.Drawable(art))
+			session.beginBrush(BrushKind.Grab, BRUSH_AREA, editsUvs = true)
+			assertEquals(uvGrabBrush, session.armedBrush.value, "precondition: the brush is armed before $name")
+			val before = session.mode.value to session.meshSelection.value.owners
+
+			leave(session)
+
+			assertNotEquals(before, session.mode.value to session.meshSelection.value.owners, "precondition: the session is on $name")
+			assertNull(session.armedBrush.value, name)
+		}
+	}
+
+	@Test
+	fun anUndoOntoALatticePutsDownABrushOverUvsAlone() {
+		for (editsUvs in listOf(false, true)) {
+			val session = editing(SelectionTarget.Deformer(cage))
+			session.switchEditOwner(ElementOwner.Drawable(art))
+			session.beginBrush(BrushKind.Grab, BRUSH_AREA, editsUvs)
+			assertNotNull(session.armedBrush.value, "precondition: the brush is armed over the mesh")
+
+			session.undo()
+
+			assertEquals(listOf<ElementOwner>(ElementOwner.Deformer(cage)), session.meshSelection.value.owners, "precondition: the undo is back on the lattice")
+			assertEquals(if (editsUvs) null else grabBrush, session.armedBrush.value)
+		}
+	}
+
+	@Test
+	fun aBrushOverUvsIsStillArmedAfterSwitchingToAnotherMeshAndAfterAnUndo() {
+		val session = EditorSession(twoMeshModel())
+		val (first, second) = session.model.value.drawables.map { drawable -> drawable.id }
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(first)), SelectionTarget.Drawable(first)))
+		session.setMode(EditorMode.Edit)
+		session.beginBrush(BrushKind.Grab, BRUSH_AREA, editsUvs = true)
+
+		session.switchEditOwner(ElementOwner.Drawable(second))
+		assertEquals(uvGrabBrush, session.armedBrush.value)
+
+		session.undo()
+		assertEquals(listOf<ElementOwner>(ElementOwner.Drawable(first)), session.meshSelection.value.owners, "precondition: the undo is back on the first mesh")
+		assertEquals(uvGrabBrush, session.armedBrush.value)
+	}
+
+	@Test
 	fun armingABrushReplacesTheOneArmedAndEndsTheRunningTool() {
 		val session = brushing()
 
-		session.beginBrush(BrushKind.Smooth, OTHER_AREA)
-		assertEquals(ArmedBrush(BrushKind.Smooth, OTHER_AREA), session.armedBrush.value)
+		session.beginBrush(BrushKind.Relax, OTHER_AREA)
+		assertEquals(ArmedBrush(BrushKind.Relax, OTHER_AREA), session.armedBrush.value)
 		assertFalse(session.brushArmedIn(BRUSH_AREA))
 		assertTrue(session.brushArmedIn(OTHER_AREA))
 
@@ -115,6 +193,31 @@ class ArmedBrushTest {
 
 		session.toggleBrush(BrushKind.Push, OTHER_AREA)
 		assertNull(session.armedBrush.value)
+	}
+
+	@Test
+	fun aBrushUnderAnotherToolIsTakenUpAgainBeforeItIsPutDown() {
+		val otherTools =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"Circle Select" to { session -> session.beginCircleSelect(BRUSH_AREA) },
+				"Box Select" to { session -> session.beginBoxSelect(BRUSH_AREA) },
+				"Circle Select in another viewport" to { session -> session.beginCircleSelect(OTHER_AREA) },
+				"Zoom Region" to { session -> session.armZoomRegion(BRUSH_AREA) },
+			)
+
+		for ((name, arm) in otherTools) {
+			val session = brushing()
+			arm(session)
+			assertTrue(session.activeSelectTool.value != null || session.zoomRegionArmedArea.value != null, "precondition: $name is up")
+
+			session.toggleBrush(BrushKind.Grab, BRUSH_AREA)
+			assertEquals(grabBrush, session.armedBrush.value, name)
+			assertNull(session.activeSelectTool.value, name)
+			assertNull(session.zoomRegionArmedArea.value, name)
+
+			session.toggleBrush(BrushKind.Grab, BRUSH_AREA)
+			assertNull(session.armedBrush.value, name)
+		}
 	}
 
 	@Test
@@ -277,6 +380,33 @@ class ArmedBrushTest {
 		session.clearBrush()
 		session.beginMeshOperator(MeshOperatorKind.Grab, BRUSH_AREA)
 		assertNotNull(session.activeMeshOperator.value, "with the brush down the transform runs again")
+	}
+
+	@Test
+	fun aUvTransformIsHeldBackInTheBrushsEditorAlone() {
+		val session = editing(SelectionTarget.Drawable(art))
+		session.beginBrush(BrushKind.Grab, BRUSH_AREA, editsUvs = true)
+		val stepCount = session.historyView.value.steps.size
+
+		for (kind in listOf(MeshOperatorKind.Grab, MeshOperatorKind.Scale, MeshOperatorKind.Rotate)) {
+			session.beginUvOperator(kind, BRUSH_AREA)
+			assertNull(session.activeUvOperator.value, "$kind under the brush")
+			assertNull(session.notice.value, "$kind says nothing")
+
+			session.beginUvOperator(kind, OTHER_AREA)
+			assertEquals(ActiveOperator(kind, OTHER_AREA), session.activeUvOperator.value, "$kind in another UV editor")
+			session.clearUvOperator()
+
+			session.beginMeshOperator(kind, OTHER_AREA)
+			assertEquals(ActiveOperator(kind, OTHER_AREA), session.activeMeshOperator.value, "$kind in a viewport")
+			session.clearMeshOperator()
+			assertEquals(uvGrabBrush, session.armedBrush.value, "the brush after $kind elsewhere")
+		}
+
+		assertEquals(stepCount, session.historyView.value.steps.size, "no step was recorded")
+		session.clearBrush()
+		session.beginUvOperator(MeshOperatorKind.Grab, BRUSH_AREA)
+		assertNotNull(session.activeUvOperator.value, "with the brush down the transform runs again")
 	}
 
 	@Test

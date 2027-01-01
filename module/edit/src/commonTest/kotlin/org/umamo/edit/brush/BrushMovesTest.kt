@@ -285,9 +285,8 @@ class BrushMovesTest {
 	}
 
 	/**
-	 * However long it is held, points close in on the middle without passing it, and spread out no farther than a dab past the
-	 * edge.  They keep their order as well, except where an inverted brush ends at once: past its edge one point can stop
-	 * short of where the next one lands.
+	 * Repeated dabs pull points toward the center without crossing it and push them no more than one dab past the radius.
+	 * Point order is preserved except with inverted Constant falloff, where a point past the edge can be overtaken by an inner one.
 	 */
 	@Test
 	fun aLongPinchKeepsPointsInOrder() {
@@ -356,7 +355,7 @@ class BrushMovesTest {
 		}
 	}
 
-	/** One mesh at a time, wherever it is in the stroke's list, Push gives what it gives over all of them. */
+	/** Push produces the same result per mesh whether evaluated individually or across the full list. */
 	@Test
 	fun aMeshOnItsOwnIsWhatItIsAmongTheOthers() {
 		for (connectedOnly in listOf(false, true)) {

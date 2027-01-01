@@ -58,9 +58,6 @@
 	* What is the point of base angle if it changes angle in synchronization with it?
 	* Subdivide Bone
 
-## Brush Icons
-* Ripple is a placeholder for smooth.
-
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.
 * Infinitely small bones(Head and tail are on top of each other) act like they are being hovered across the entire canvas.
@@ -170,7 +167,6 @@
 * UV Snap Pie
 	* (Deferred) Selected to Adjacent Unselected - Moves selection to adjacent unselected element.
 		* Implementation difficulty: This moves the UV vertex that has been disconnected from its sibling, which is one vertex in the mesh, on top of each other.  We will have to either walk the UV/mesh to find the sibling or store it.  Selected to Adjacent Unselected is only needed if rip is supported in UVs.
-* Relax/Pinch tools - deferred; needs brush machinery (radius cursor, per-stroke commits) that nothing else has yet.
 
 ## Mesh and UV Editor Gizmos
 * Improvements

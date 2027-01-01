@@ -67,8 +67,7 @@ internal fun CommandButton(
 }
 
 /**
- * Related commands as one row of joined buttons, each as wide as the next.  A command that is not registered has no
- * button, and the row closes over its place.
+ * Renders related commands as a row of equal-width joined buttons, omitting unregistered commands.
  *
  * @param List<String> commandIds   The commands, first to last.
  * @param Modifier     modifier     The layout modifier.
@@ -100,11 +99,9 @@ internal fun CommandButtonRow(commandIds: List<String>, modifier: Modifier = Mod
  * @param IconButtonAppearance appearance  Flat glyph, or a filled chip.
  * @param DpSize               size        The button's box.
  * @param Dp                   glyphSize   The drawn glyph size.
- * @param UmamoIcon?           icon        The glyph to wear in place of the command's, for a button whose face also says something
- *                                         the command does not know; null for the command's own.
- * @param String?              description The accessible label and hover text in place of the command's title, for a button
- *                                         whose hover text explains more than a title can; null for the title.
- * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
+ * @param UmamoIcon?           icon        Override glyph; null uses the command's own.
+ * @param String?              description Override accessible label and tooltip; null uses the command's title.
+ * @param Function             around      Wraps dispatch when the caller needs surrounding setup or teardown.
  */
 @Composable
 @NonSkippableComposable
@@ -132,8 +129,7 @@ internal fun CommandIconButton(
  * @param Dp                   glyphSize   The drawn glyph size.
  * @param UmamoIcon?           icon        Override glyph; null uses the command's own.
  * @param String?              description Override accessible label and tooltip; null uses the command's title.
- * @param HoveredSurface?      surface     The surface the button belongs to and runs the command with, which decides whether it is
- *                                         lit and enabled; null for a button that belongs to none.
+ * @param HoveredSurface?      surface     Target surface for dispatch, active state, and availability; null for a surface-independent button.
  * @param Function             around      Wraps dispatch when the caller needs surrounding setup or teardown.
  */
 @Composable
@@ -151,14 +147,14 @@ internal fun CommandIconButton(
 ) {
 	val commands = LocalCommands.current
 	val glyph = icon ?: command.icon ?: return
-	// The state shown is the one for the argument the button runs its command with.
+	// Query active state using the same surface argument passed on click.
 	val lit = command.isOn(surface)
 	val reportsState = command.state != null || command.stateFor != null
 	IconButton(
 		icon = glyph,
 		onClick = { around { commands.invoke(command.id, surface) } },
 		contentDescription = description ?: command.titleText() ?: command.id,
-		// A command that can be the one in effect says so to assistive technology as well as by its fill.
+		// Expose active state to assistive technology when the command reports state.
 		modifier = if (reportsState) modifier.semantics { selected = lit } else modifier,
 		appearance = appearance,
 		size = size,

@@ -30,8 +30,7 @@ val EditorMode.pinsPose: Boolean get() = this == EditorMode.Edit
 val EditorMode.editsElements: Boolean get() = this != EditorMode.Object
 
 /**
- * True when the UV editor's tools work in this mode: every mode but Pose, where the UV editor is view-only because posing
- * does not change the texture.
+ * True when UV editor tools are active in this mode (every mode except Pose, where UVs are view-only).
  */
 val EditorMode.editsUvs: Boolean get() = this != EditorMode.Pose
 
@@ -56,12 +55,19 @@ fun EditorMode.selectsObjects(meshSelection: MeshSelection): Boolean =
 	}
 
 /**
- * Whether a brush can edit the current selection: meshes or lattices in an element-editing mode, excluding bones.
+ * Whether a brush can edit the current selection: meshes or lattices in an element-editing mode (excluding bones), or
+ * meshes in Edit mode for a UV editor.
  *
  * @param MeshSelection meshSelection The session's element selection.
+ * @param Boolean       editsUvs      Whether the brush is for a UV editor.
  * @return Boolean True when a brush can be armed and remain armed.
  */
-fun EditorMode.takesBrush(meshSelection: MeshSelection): Boolean = editsElements && meshSelection.owners.isNotEmpty() && !meshSelection.editsBones
+fun EditorMode.takesBrush(meshSelection: MeshSelection, editsUvs: Boolean = false): Boolean =
+	if (editsUvs) {
+		this == EditorMode.Edit && meshSelection.editsMeshes
+	} else {
+		editsElements && meshSelection.owners.isNotEmpty() && !meshSelection.editsBones
+	}
 
 /**
  * Whether this mode selects whole objects of [kind] ([selectsObjects], within [onlyObjectKind]): what a viewport

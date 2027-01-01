@@ -26,8 +26,8 @@ import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.selectableDrawableTargets
 
 /**
- * Adds or removes the selectable islands a circle stroke's [dabs] cover ([paintObjects]).  An island is covered when any
- * of its vertices is, the rule a box takes islands by ([uvIslandsInBox]).
+ * Adds or removes selectable islands covered by a circle stroke's [dabs] ([paintObjects]).  An island is covered if any
+ * of its vertices falls within a dab, matching [uvIslandsInBox].
  *
  * @param Selection               working    The stroke's working selection.
  * @param Boolean                 erasing    True when the stroke removes what it paints.
@@ -43,7 +43,7 @@ internal fun uvCircleStrokeSelection(
 	geometries: List<GizmoMeshGeometry>,
 	model: PuppetModel,
 ): Selection {
-	// Most islands are nowhere near the stroke, so they are ruled out once instead of once per dab.
+	// Pre-filter islands against the full stroke bounds instead of checking every island per dab.
 	val wholeStroke = circleRegionOf(dabs)
 	val reached = geometries.filter { geometry -> hasVertexIn(geometry, wholeStroke) }
 

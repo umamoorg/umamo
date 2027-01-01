@@ -30,7 +30,7 @@ class TransformChangeLabelTest {
 		assertEquals("change.mesh.resetToUvShape", MeshChange.TransformVertices(vertexIndices, ElementEditKind.ResetToUvShape).labelKey)
 		assertEquals("change.mesh.grabBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.GrabBrush).labelKey)
 		assertEquals("change.mesh.pushBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.PushBrush).labelKey)
-		assertEquals("change.mesh.smoothBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.SmoothBrush).labelKey)
+		assertEquals("change.mesh.relaxBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.RelaxBrush).labelKey)
 		assertEquals("change.mesh.pinchBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.PinchBrush).labelKey)
 	}
 
@@ -54,10 +54,10 @@ class TransformChangeLabelTest {
 		assertEquals("change.pose.grabBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.GrabBrush).labelKey)
 		assertEquals("change.lattice.pushBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.PushBrush).labelKey)
 		assertEquals("change.pose.pushBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.PushBrush).labelKey)
-		assertEquals("change.lattice.smoothBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.SmoothBrush).labelKey)
+		assertEquals("change.lattice.relaxBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.RelaxBrush).labelKey)
 		assertEquals("change.lattice.pinchBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.PinchBrush).labelKey)
 		assertEquals("change.pose.pinchBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.PinchBrush).labelKey)
-		assertEquals("change.pose.smoothBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.SmoothBrush).labelKey)
+		assertEquals("change.pose.relaxBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.RelaxBrush).labelKey)
 	}
 
 	/** Every modal operator files its step under the edit kind of the same name, and the scale of an envelope reads as a Scale. */
@@ -80,10 +80,14 @@ class TransformChangeLabelTest {
 	/** The UV editor's slide is unimplemented and maps to the move label. */
 	@Test
 	fun uvTransformLabelsPerOperator() {
-		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.Grab).labelKey)
-		assertEquals("change.uv.scale", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.Scale).labelKey)
-		assertEquals("change.uv.rotate", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.Rotate).labelKey)
-		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.VertexSlide).labelKey)
+		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, ElementEditKind.Grab).labelKey)
+		assertEquals("change.uv.scale", MeshChange.TransformUvs(vertexIndices, ElementEditKind.Scale).labelKey)
+		assertEquals("change.uv.rotate", MeshChange.TransformUvs(vertexIndices, ElementEditKind.Rotate).labelKey)
+		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, ElementEditKind.VertexSlide).labelKey)
+		assertEquals("change.uv.grabBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.GrabBrush).labelKey)
+		assertEquals("change.uv.pushBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.PushBrush).labelKey)
+		assertEquals("change.uv.relaxBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.RelaxBrush).labelKey)
+		assertEquals("change.uv.pinchBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.PinchBrush).labelKey)
 	}
 
 	/** No two domains share a key for the same operator. */
@@ -94,7 +98,7 @@ class TransformChangeLabelTest {
 				setOf(
 					MeshChange.TransformVertices(vertexIndices, kind.editKind).labelKey,
 					MeshChange.TransformObjects(drawableIds, kind).labelKey,
-					MeshChange.TransformUvs(vertexIndices, kind).labelKey,
+					MeshChange.TransformUvs(vertexIndices, kind.editKind).labelKey,
 				)
 			assertEquals(3, keys.size, "$kind produced a shared label key across domains: $keys")
 		}
@@ -113,7 +117,7 @@ class TransformChangeLabelTest {
 		for (kind in MeshOperatorKind.entries) {
 			assertTrue(MeshChange.TransformVertices(vertexIndices, kind.editKind).undoability == Undoability.Undoable, "$kind vertices")
 			assertTrue(MeshChange.TransformObjects(drawableIds, kind).undoability == Undoability.Undoable, "$kind drawables")
-			assertTrue(MeshChange.TransformUvs(vertexIndices, kind).undoability == Undoability.Undoable, "$kind uvs")
+			assertTrue(MeshChange.TransformUvs(vertexIndices, kind.editKind).undoability == Undoability.Undoable, "$kind uvs")
 		}
 	}
 }

@@ -134,6 +134,12 @@ internal class ShellControllers(
 	val hoveredSurfaces = HoveredSurfaceTracker()
 
 	/**
+	 * The camera-bearing areas' per-area controllers, registered by each 2D viewport and UV space for its
+	 * lifetime; the view commands resolve the hovered area here at dispatch time (one hub for both surfaces).
+	 */
+	val areaCameras = AreaCameraHub()
+
+	/**
 	 * Shared command routing seam reading live hover and layout state.
 	 */
 	val routing =
@@ -142,6 +148,8 @@ internal class ShellControllers(
 			{ hoveredSurfaces.lastTouchedStripHost },
 			{ workspaces.layout.activeWorkspace()?.root?.firstLeafOrNull { leaf -> leaf.space.hostsOperationStrip }?.id },
 			{ hoveredSurfaces.lastTouchedViewport },
+			// A UV editor registers its camera only while it shows a page or a layer.
+			{ areaId -> areaCameras.forArea(areaId) != null },
 		)
 
 	/** Stable lambda exposing [CommandRouting.operationStripArea] via [LocalOperationStripArea]. */
@@ -158,12 +166,6 @@ internal class ShellControllers(
 
 	/** The open outliners' folds, registered by each for its lifetime; the fold commands resolve one here when they run. */
 	val outlinerFolds = OutlinerFoldHub()
-
-	/**
-	 * The camera-bearing areas' per-area controllers, registered by each 2D viewport and UV space for its
-	 * lifetime; the view commands resolve the hovered area here at dispatch time (one hub for both surfaces).
-	 */
-	val areaCameras = AreaCameraHub()
 
 	/**
 	 * The work surfaces' per-area overlay state, registered by each 2D viewport and UV space for its lifetime;

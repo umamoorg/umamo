@@ -33,21 +33,21 @@ private val TOOLBAR_BUTTON_SIZE = 28.dp
 /** The glyph size inside a toolbar button. */
 private val TOOLBAR_GLYPH_SIZE = 18.dp
 
-/** The margin between the toolbar and the area's left edge, which belongs to the surface. */
+/** Margin between the toolbar and the area's left edge, left interactive for the underlying surface. */
 private val TOOLBAR_EDGE_MARGIN = 6.dp
 
 /**
- * A work surface's floating tool toolbar, with one button per [CommandFamily.Tool] command.  Draws nothing while hidden.
+ * A work surface's floating tool toolbar with one button per [CommandFamily.Tool] command.  Draws nothing while hidden.
  *
- * Each button acts on this toolbar's own area: it lights while its tool is armed or running there, and is grayed where
- * the tool does not work.
+ * Each button targets this toolbar's area, appears active while its tool is armed or running there, and is disabled
+ * when unavailable for that surface.
  *
- * @param String           areaId             The area the toolbar belongs to.
- * @param SpaceKind        space              The work surface the area shows.
- * @param ChromeVisibility visibility         Whether the area shows its toolbar.
- * @param Boolean          passPointerThrough Whether the toolbar lets the pointer through to the surface, true while a
- *                                            gesture of this area owns the pointer and has to follow it across.
- * @param Modifier         modifier           The layout modifier (the caller aligns it to the area's left edge).
+ * @param String           areaId             The area hosting this toolbar.
+ * @param SpaceKind        space              The work surface shown in the area.
+ * @param ChromeVisibility visibility         Visibility state for this area's toolbar.
+ * @param Boolean          passPointerThrough Whether pointer events pass through to the underlying surface (true
+ *                                            while an active gesture in this area tracks the pointer across the strip).
+ * @param Modifier         modifier           Layout modifier (the caller aligns it to the area's left edge).
  */
 @Composable
 internal fun WorkSurfaceToolbar(

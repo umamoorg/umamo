@@ -543,7 +543,7 @@
 	<string name="cmd_brush_pie">Brushes</string>
 	<string name="cmd_brush_grab">Grab Brush</string>
 	<string name="cmd_brush_push">Push Brush</string>
-	<string name="cmd_brush_smooth">Smooth Brush</string>
+	<string name="cmd_brush_relax">Relax Brush</string>
 	<string name="cmd_brush_pinch">Pinch Brush</string>
 	<string name="cmd_brush_falloff_smooth">Brush Falloff: Smooth</string>
 	<string name="cmd_brush_falloff_sphere">Brush Falloff: Sphere</string>
@@ -687,7 +687,7 @@
 	<string name="history_bone_rotate">Rotate Bone Points</string>
 	<string name="history_brush_grab">Grab Brush</string>
 	<string name="history_brush_push">Push Brush</string>
-	<string name="history_brush_smooth">Smooth Brush</string>
+	<string name="history_brush_relax">Relax Brush</string>
 	<string name="history_brush_pinch">Pinch Brush</string>
 	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_bone_flip_names">Flip Bone Names</string>
@@ -1220,7 +1220,7 @@
 	<string name="notice_uv_placement_overlap">Placement overlaps another tile.  Repack the atlas to clear the collision.</string>
 	<string name="notice_uv_placement_off_page">Placement extends past the page edge.  The overhang is cropped.</string>
 	<string name="notice_uv_placement_pinned">Selected tile is pinned.  Unpin it to transform it.</string>
-	<string name="notice_edit_no_editable_geometry">Nothing to edit, every selected drawable is hidden by a parent.</string>
+	<string name="notice_edit_no_editable_geometry">Nothing to edit.  None of the selected objects are drawn at this pose.</string>
 	<string name="notice_edit_bone_has_no_pivot">This bone has no pivot to edit.</string>
 	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
@@ -1661,6 +1661,10 @@
 	<string name="brush_options_size">Size</string>
 	<string name="brush_options_strength">Strength</string>
 	<string name="brush_options_lock_borders">Lock Borders</string>
+	<string name="brush_options_method">Method</string>
+	<string name="brush_method_laplacian">Laplacian</string>
+	<string name="brush_method_hc">HC</string>
+	<string name="brush_method_geometry">Geometry</string>
 	<!-- A Pose-mode Rotate's depth rows and their choices. -->
 	<string name="transform_options_axis">Axis</string>
 	<string name="transform_options_pivot_depth">Depth</string>
@@ -1858,6 +1862,7 @@
 	<string name="brush_options_falloff_description">The curve the brush's effect follows as it fades out from its middle to its edge.</string>
 	<string name="brush_options_connected_description">Limits the brush to points that are connected, inside the brush, to the one nearest to where the stroke began.</string>
 	<string name="brush_options_lock_borders_description">Prevents the outline of the mesh or lattice from moving so that the brush affects the inside only.</string>
+	<string name="brush_options_method_description">Method to use for relaxing the vertices of a mesh or lattice.  Laplacian evens out their spacing, HC smooths without shrinking the mesh, and Geometry undoes stretching by comparing against the default form or UV.</string>
 	<string name="transform_options_axis_description">The rotational axis that the selection pivots around.</string>
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>

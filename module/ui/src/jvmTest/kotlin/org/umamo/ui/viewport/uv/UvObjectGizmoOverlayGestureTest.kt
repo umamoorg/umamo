@@ -55,7 +55,7 @@ class UvObjectGizmoOverlayGestureTest {
 	private val boxFrom = Offset(130f, 90f)
 	private val boxTo = Offset(250f, 200f)
 
-	/** Beside the quad's top-left corner and the triangle's bottom-left one, each in the circle's reach. */
+	/** Points near the quad's top-left corner and the triangle's bottom-left corner, both within the circle's radius. */
 	private val nearQuad = Offset(150f, 100f)
 	private val nearOther = Offset(330f, 200f)
 
@@ -113,8 +113,8 @@ class UvObjectGizmoOverlayGestureTest {
 		}
 
 	/**
-	 * A Grab whose capture landed with the pointer off the area, as after a toolbar button, measures from where the
-	 * pointer comes back.
+	 * A Grab captured while the pointer is outside the area (such as from a toolbar button) anchors at the pointer's
+	 * re-entry position.
 	 */
 	@Test
 	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
@@ -275,7 +275,7 @@ class UvObjectGizmoOverlayGestureTest {
 			}
 		}
 
-	/** The armed Box tool boxes the islands once, on a page and on a source layer alike, and then disarms. */
+	/** The armed Box tool selects islands once on both atlas pages and source layers, then disarms. */
 	@Test
 	fun theArmedBoxSelectsThenDisarms() =
 		runComposeUiTest {
@@ -295,7 +295,7 @@ class UvObjectGizmoOverlayGestureTest {
 			}
 		}
 
-	/** A click with the Box tool armed disarms it without picking the island under the pointer. */
+	/** Clicking with the Box tool armed disarms it without selecting the island under the pointer. */
 	@Test
 	fun anArmedClickDisarmsWithoutPicking() =
 		runComposeUiTest {
@@ -365,7 +365,7 @@ class UvObjectGizmoOverlayGestureTest {
 			assertEquals(emptySet(), selectedDrawables(session), "so does the middle button")
 		}
 
-	/** A right-click leaves the Circle tool keeping what the held stroke painted; the wheel resizes the circle. */
+	/** Right-clicking exits the Circle tool while keeping the current stroke's selection; scrolling resizes the circle. */
 	@Test
 	fun theCircleToolKeepsItsPaintAndResizes() =
 		runComposeUiTest {
@@ -389,7 +389,7 @@ class UvObjectGizmoOverlayGestureTest {
 			assertNull(session.previewSelection.value)
 		}
 
-	/** Escape abandons a box in flight and keeps what a circle stroke has painted. */
+	/** Escape cancels an in-progress box select and keeps the current circle stroke's selection. */
 	@Test
 	fun escapeResolvesTheSelectGesture() =
 		runComposeUiTest {
@@ -416,7 +416,7 @@ class UvObjectGizmoOverlayGestureTest {
 			releaseIn(LEFT_AREA)
 		}
 
-	/** Leaving Object mode or closing the area mid-stroke drops the stroke uncommitted and takes its preview down. */
+	/** Leaving Object mode or unmounting the area mid-stroke discards the stroke and clears its preview. */
 	@Test
 	fun losingTheOverlayMidStrokeDropsTheStroke() =
 		runComposeUiTest {

@@ -7,6 +7,7 @@ import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.render.ViewportCamera
+import org.umamo.ui.viewport.gizmo.BrushStrokeController
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.MeshPickController
 
@@ -33,7 +34,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 	modalTransform: EditModalTransform,
 	marquee: MarqueeSelectController<MeshSelection>,
 	meshPick: MeshPickController,
-	brushStroke: BrushStrokeController,
+	brushStroke: BrushStrokeController<*, *>,
 	deformerHover: DeformerHover,
 	liveCamera: State<ViewportCamera>,
 	liveSize: State<IntSize>,

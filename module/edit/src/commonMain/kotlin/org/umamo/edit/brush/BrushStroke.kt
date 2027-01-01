@@ -62,10 +62,10 @@ data class BrushDab(
  * @property Float               strength      Brush strength in [0, 1].
  * @property ProportionalFalloff falloff       Falloff curve from center to edge.
  * @property Boolean             connectedOnly Whether to restrict reach to vertices connected by edges to the nearest vertex.
- * @property Boolean             lockBorders   Whether vertices on the outline hold still.  Only a brush that can lock
- *                                             borders reads it.
- * @property Boolean             isInverted    Whether the brush does the opposite of what it does otherwise.  Only Pinch
- *                                             reads it.
+ * @property Boolean             lockBorders   Whether boundary vertices stay fixed.  Read only by brushes where
+ *                                             [BrushKind.canLockBorders] is true.
+ * @property Boolean             isInverted    Whether to invert the brush effect.  Read only by Pinch.
+ * @property RelaxMethod         relaxMethod   Target selection method for Relax.  Ignored by other brushes.
  */
 data class BrushStroke(
 	val samples: List<BrushSample>,
@@ -74,6 +74,7 @@ data class BrushStroke(
 	val connectedOnly: Boolean = false,
 	val lockBorders: Boolean = false,
 	val isInverted: Boolean = false,
+	val relaxMethod: RelaxMethod = RelaxMethod.Laplacian,
 ) {
 	init {
 		require(samples.isNotEmpty()) { "a stroke starts with a press" }

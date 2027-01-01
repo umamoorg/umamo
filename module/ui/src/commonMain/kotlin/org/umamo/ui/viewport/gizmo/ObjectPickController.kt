@@ -88,9 +88,8 @@ internal fun resolveObjectBoxSelection(
 	}
 
 /**
- * Adds or removes the selectable objects a circle stroke's [dabs] cover, applied in order so the last object reached
- * becomes active: the one rule for every surface that paints whole objects.  Returns [working] unchanged if no dab
- * covers anything.
+ * Adds or removes selectable objects covered by a circle stroke's [dabs] in order, setting the last hit object as
+ * active.  Returns [working] unchanged if no dab hits anything.
  *
  * @param Selection      working   The stroke's working selection.
  * @param Boolean        erasing   True when the stroke removes what it paints.

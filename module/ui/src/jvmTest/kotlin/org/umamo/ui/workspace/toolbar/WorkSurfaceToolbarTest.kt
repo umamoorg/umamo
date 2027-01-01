@@ -38,6 +38,7 @@ import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.uv.uvEditSession
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_ART
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
 import org.umamo.ui.viewport.viewport2d.latticeRigSession
 import org.umamo.ui.workspace.ChromeVisibility
@@ -58,8 +59,8 @@ private val VIEWPORT = HoveredSurface("viewport-area", SpaceKind.Viewport2D)
 private val UV_EDITOR = HoveredSurface("uv-area", SpaceKind.UvEditor)
 
 /**
- * Verifies the toolbar shows the tool family from the command registry, in both work surfaces, and that each button
- * stands for its own area.  Nothing is hovered as far as the commands know, so a button that acts does so by its own area.
+ * Tests that the toolbar displays the command registry's tool family in both work surfaces and dispatches each button
+ * against its own area without hover state.
  */
 @OptIn(ExperimentalTestApi::class)
 class WorkSurfaceToolbarTest {
@@ -93,10 +94,10 @@ class WorkSurfaceToolbarTest {
 	}
 
 	/**
-	 * The tools whose buttons are lit in one toolbar, by accessible name.
+	 * Returns the accessible names of selected tool buttons in [surface]'s toolbar.
 	 *
 	 * @param HoveredSurface surface The surface whose toolbar to read.
-	 * @return List<String> The lit tools.
+	 * @return List<String> The selected tool names.
 	 */
 	private fun ComposeUiTest.litTools(surface: HoveredSurface = VIEWPORT): List<String> =
 		TOOLS.filter { tool ->
@@ -104,7 +105,7 @@ class WorkSurfaceToolbarTest {
 		}
 
 	/**
-	 * The tools whose buttons can be pressed, by accessible name.
+	 * Returns the accessible names of enabled tool buttons.
 	 *
 	 * @return List<String> The enabled tools.
 	 */
@@ -121,7 +122,7 @@ class WorkSurfaceToolbarTest {
 			assertEquals(TOOLS.size, tops.toSet().size, "one button apiece")
 		}
 
-	/** A tool armed or begun in the toolbar's area by any route - its key, the palette - is the one the strip lights. */
+	/** A tool armed in the toolbar's area by any route is highlighted in the toolbar. */
 	@Test
 	fun theArmedToolIsTheOneLit() =
 		runComposeUiTest {
@@ -187,20 +188,25 @@ class WorkSurfaceToolbarTest {
 			onNodeWithContentDescription("Grab Vertices").assertIsEnabled()
 		}
 
-	/** Over texture coordinates every tool has its button, and the brushes, which do not paint there, are grayed. */
+	/** In the UV editor, brushes are enabled for meshes and disabled for lattices. */
 	@Test
-	fun theUvEditorsBrushesAreGrayed() =
+	fun theUvEditorsBrushesAreGrayedWithoutAMesh() =
 		runComposeUiTest {
-			mountToolbar(uvEditSession(), listOf(UV_EDITOR))
+			val session = latticeRigSession(listOf(SelectionTarget.Drawable(LATTICE_RIG_ART)))
+			session.setMode(EditorMode.Edit)
+			mountToolbar(session, listOf(UV_EDITOR))
+			assertEquals(TOOLS, enabledTools())
 
-			for (tool in TOOLS) {
-				onNodeWithContentDescription(tool).assertExists()
+			runOnIdle { session.switchEditOwner(ElementOwner.Deformer(LATTICE_RIG_BODY)) }
+			waitForIdle()
+			assertEquals(listOf<ElementOwner>(ElementOwner.Deformer(LATTICE_RIG_BODY)), session.meshSelection.value.owners, "fixture: Edit mode has moved to a lattice")
+
+			for (brush in TOOLS.drop(5)) {
+				onNodeWithContentDescription(brush).assertIsNotEnabled()
 			}
-
-			assertEquals(TOOLS.take(5), enabledTools(), "the select tools and the transforms")
 		}
 
-	/** The UV editor offers the transforms and the select tools in Object and Edit mode, and nothing in Pose mode. */
+	/** The UV editor offers every tool in Edit mode, all but the brushes in Object mode, and nothing in Pose mode. */
 	@Test
 	fun theUvEditorsToolsFollowTheMode() =
 		runComposeUiTest {
@@ -208,17 +214,17 @@ class WorkSurfaceToolbarTest {
 			mountToolbar(session, listOf(UV_EDITOR))
 			assertEquals(TOOLS.take(5), enabledTools())
 
+			runOnIdle { session.setMode(EditorMode.Edit) }
+			waitForIdle()
+			assertEquals(TOOLS, enabledTools())
+
 			runOnIdle { session.setMode(EditorMode.Pose) }
 			waitForIdle()
 			assertEquals(EditorMode.Pose, session.mode.value, "fixture: the session is in Pose mode")
 			assertEquals(emptyList(), enabledTools())
-
-			runOnIdle { session.setMode(EditorMode.Edit) }
-			waitForIdle()
-			assertEquals(TOOLS.take(5), enabledTools())
 		}
 
-	/** A transform over texture coordinates lights its button like one over the canvas. */
+	/** An active UV transform highlights its toolbar button like a viewport transform. */
 	@Test
 	fun aUvTransformLightsItsButton() =
 		runComposeUiTest {
@@ -234,7 +240,7 @@ class WorkSurfaceToolbarTest {
 			assertEquals(emptyList(), litTools(UV_EDITOR))
 		}
 
-	/** With several toolbars on screen, only the one whose area holds the tool lights, and a press arms it in that area. */
+	/** When multiple toolbars are visible, only the area holding the active tool highlights, and clicking a button targets its own area. */
 	@Test
 	fun aToolIsLitInItsOwnAreaAlone() =
 		runComposeUiTest {
@@ -260,6 +266,10 @@ class WorkSurfaceToolbarTest {
 			onNode(hasContentDescription("Grab Brush") and hasAnyAncestor(hasTestTag(secondViewport.areaId))).performClick()
 			waitForIdle()
 			assertEquals(listOf(emptyList(), listOf("Grab Brush"), emptyList()), surfaces.map { surface -> litTools(surface) })
+
+			onNode(hasContentDescription("Grab Brush") and hasAnyAncestor(hasTestTag(UV_EDITOR.areaId))).performClick()
+			waitForIdle()
+			assertEquals(listOf(emptyList(), emptyList(), listOf("Grab Brush")), surfaces.map { surface -> litTools(surface) })
 		}
 
 	/** Every button runs its tool's command with the surface it belongs to. */
@@ -277,12 +287,12 @@ class WorkSurfaceToolbarTest {
 			waitForIdle()
 
 			assertEquals(
-				listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.smooth", "brush.pinch").map { commandId -> "$commandId($VIEWPORT)" },
+				listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.relax", "brush.pinch").map { commandId -> "$commandId($VIEWPORT)" },
 				dispatched,
 			)
 		}
 
-	/** With no open document the strip still shows its tools, grayed: the chrome reads the same before the first file opens. */
+	/** With no open document, the toolbar still renders all tools disabled. */
 	@Test
 	fun withNoDocumentTheToolsAreShownGrayed() =
 		runComposeUiTest {
@@ -294,7 +304,7 @@ class WorkSurfaceToolbarTest {
 		}
 
 	private companion object {
-		/** The tools' accessible names, their commands' titles, in the strip's order. */
-		val TOOLS = listOf("Box Select", "Circle Select", "Grab Vertices", "Rotate Vertices", "Scale Vertices", "Grab Brush", "Push Brush", "Smooth Brush", "Pinch Brush")
+		/** Accessible names (command titles) of the toolbar tools in display order. */
+		val TOOLS = listOf("Box Select", "Circle Select", "Grab Vertices", "Rotate Vertices", "Scale Vertices", "Grab Brush", "Push Brush", "Relax Brush", "Pinch Brush")
 	}
 }

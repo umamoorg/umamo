@@ -26,6 +26,7 @@ import org.umamo.ui.viewport.gizmo.releaseIn
 import org.umamo.ui.viewport.gizmo.scrollIn
 import org.umamo.ui.viewport.gizmo.shiftScrollIn
 import org.umamo.ui.viewport.gizmo.withKeyHeld
+import org.umamo.ui.workspace.PickKind
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -199,6 +200,31 @@ class AreaNavigationGestureTest {
 			assertEquals(FREE_VIEW, answerOf(fixture), "even with a brush armed here")
 			assertEquals(STARTING_SIZE, fixture.brushSettings.circleSelectSize, "and the other area's circle keeps its size")
 		}
+
+	/** An armed eyedropper takes the pointer ahead of an armed tool, so the view moves freely until the pick ends. */
+	@Test
+	fun anEyedropperOverAnArmedToolFreesTheView() {
+		val tools =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"a brush" to { session -> session.beginBrush(BrushKind.Grab, LEFT_AREA) },
+				"Circle Select" to { session -> session.beginCircleSelect(LEFT_AREA) },
+				"Box Select" to { session -> session.beginBoxSelect(LEFT_AREA) },
+			)
+
+		for ((name, arm) in tools) {
+			runComposeUiTest {
+				val fixture = mountGizmoOverlays(editSession())
+				arm(fixture.session)
+				runOnIdle { fixture.relationPick.arm(setOf(PickKind.Deformer)) {} }
+				waitForIdle()
+				assertEquals(FREE_VIEW, answerOf(fixture), "over $name")
+
+				runOnIdle { fixture.relationPick.cancel() }
+				waitForIdle()
+				assertEquals(false to true, turnTheWheel(fixture), "$name has the wheel again")
+			}
+		}
+	}
 
 	/** Arming a tool cancels an active pan; disarming before release starts a fresh pan from the current pointer position. */
 	@Test

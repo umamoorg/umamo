@@ -11,6 +11,7 @@ import org.umamo.edit.MeshTopology
 import org.umamo.edit.PROPORTIONAL_RADIUS_STEP_FACTOR
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.change.MeshChange
+import org.umamo.edit.editKind
 import org.umamo.edit.mesh.commitMeshUvs
 import org.umamo.edit.mesh.withMeshUvs
 import org.umamo.edit.transform.IndividualOriginScope
@@ -212,7 +213,7 @@ internal class UvEditModalTransform(
 			if (newUvsByDrawable.isNotEmpty()) {
 				val modelBefore = session.model.value
 
-				session.commitMeshUvs(MeshChange.TransformUvs(vertexIndicesByDrawable, transform.operatorKind), newUvsByDrawable)
+				session.commitMeshUvs(MeshChange.TransformUvs(vertexIndicesByDrawable, transform.operatorKind.editKind), newUvsByDrawable)
 
 				// Register before clearing the operator so the teardown does not drop the retained capture.
 				if (parameters != null && session.model.value !== modelBefore) {

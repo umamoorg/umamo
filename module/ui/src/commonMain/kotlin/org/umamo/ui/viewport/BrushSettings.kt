@@ -5,7 +5,11 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import org.umamo.edit.BrushKind
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.brush.RelaxMethod
+import org.umamo.edit.brush.choiceKey
+import org.umamo.edit.brush.relaxMethodOf
 import org.umamo.edit.canLockBorders
+import org.umamo.edit.hasRelaxMethods
 import org.umamo.settings.Settings
 
 private const val SIZE = "size"
@@ -14,6 +18,7 @@ private const val FALLOFF = "falloff"
 private const val SELECTED_ONLY = "selectedOnly"
 private const val CONNECTED_ONLY = "connectedOnly"
 private const val LOCK_BORDERS = "lockBorders"
+private const val RELAX_METHOD = "method"
 
 /**
  * Per-brush sculpting parameters persisted in application settings.
@@ -25,6 +30,7 @@ private const val LOCK_BORDERS = "lockBorders"
  * @property Boolean             connectedOnly Whether to affect only points connected to the nearest vertex.
  * @property Boolean             lockBorders   Whether to pin mesh or lattice border points.  Only used when
  *                                             [canLockBorders] is true.
+ * @property RelaxMethod         relaxMethod   How the brush relaxes points.  Only used when [hasRelaxMethods] is true.
  */
 internal data class BrushSettings(
 	val size: Float,
@@ -33,6 +39,7 @@ internal data class BrushSettings(
 	val selectedOnly: Boolean = false,
 	val connectedOnly: Boolean = false,
 	val lockBorders: Boolean = false,
+	val relaxMethod: RelaxMethod = RelaxMethod.Laplacian,
 ) {
 	/**
 	 * Returns a copy with [size] and [strength] clamped to their valid ranges.
@@ -69,6 +76,7 @@ internal fun brushSettingsOf(settings: Settings, brush: BrushKind): BrushSetting
 		selectedOnly = readSwitch(SELECTED_ONLY),
 		connectedOnly = readSwitch(CONNECTED_ONLY),
 		lockBorders = brush.canLockBorders && readSwitch(LOCK_BORDERS),
+		relaxMethod = if (brush.hasRelaxMethods) readUsable(settings, ViewportSettings.brushKey(brush, RELAX_METHOD)) { stored -> relaxMethodOf(stored.content) } else RelaxMethod.Laplacian,
 	)
 }
 
@@ -141,5 +149,9 @@ private fun storedValuesOf(brush: BrushKind, values: BrushSettings): Map<String,
 
 		if (brush.canLockBorders) {
 			put(LOCK_BORDERS, JsonPrimitive(values.lockBorders))
+		}
+
+		if (brush.hasRelaxMethods) {
+			put(RELAX_METHOD, JsonPrimitive(values.relaxMethod.choiceKey))
 		}
 	}

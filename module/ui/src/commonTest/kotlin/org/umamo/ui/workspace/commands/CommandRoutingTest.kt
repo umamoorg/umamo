@@ -169,7 +169,7 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * A hovered UV editor arms the select tools in itself in the modes that edit UVs, and in Pose mode refuses them
+	 * A hovered UV editor arms select tools in modes that edit UVs, and refuses them in Pose mode
 	 * without falling back to a viewport.
 	 */
 	@Test
@@ -179,6 +179,44 @@ class CommandRoutingTest {
 		assertEquals(uvArea, routing.selectToolArea(commandFixtureSession(EditorMode.Edit)))
 		assertNull(routing.selectToolArea(commandFixtureSession(EditorMode.Pose)), "the UV editor is view-only in Pose mode")
 		assertNull(routing.selectToolArea(null), "no document arms nothing")
+	}
+
+	/** Verifies an empty UV editor rejects select tools and transforms (hovered or explicit) without querying viewports. */
+	@Test
+	fun aUvEditorTakesToolsOnlyWhileItShowsSomething() {
+		var shown = false
+		val askedOf = ArrayList<String>()
+		val routing =
+			CommandRouting(
+				{ HoveredSurface(uvArea, SpaceKind.UvEditor) },
+				{ null },
+				uvEditorShowsSurface = { areaId ->
+					askedOf.add(areaId)
+					shown
+				},
+			)
+
+		for (mode in listOf(EditorMode.Object, EditorMode.Edit)) {
+			val session = commandFixtureSession(mode)
+			val aimed = routing.aimedAt(HoveredSurface("uv-2", SpaceKind.UvEditor))
+			shown = false
+			assertNull(routing.selectToolArea(session), "$mode mode")
+			assertNull(aimed.selectToolArea(session), "$mode mode")
+			assertNull(routing.transformTarget(), "$mode mode")
+			assertNull(aimed.transformTarget(), "$mode mode")
+
+			shown = true
+			assertEquals(uvArea, routing.selectToolArea(session), "$mode mode")
+			assertEquals("uv-2", aimed.selectToolArea(session), "$mode mode")
+			assertEquals(TransformTarget.Uv(uvArea), routing.transformTarget(), "$mode mode")
+			assertEquals(TransformTarget.Uv("uv-2"), aimed.transformTarget(), "$mode mode")
+		}
+
+		shown = false
+		val overViewport = routing.aimedAt(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		assertEquals(viewportArea, overViewport.selectToolArea(commandFixtureSession(EditorMode.Object)))
+		assertEquals(TransformTarget.Viewport(viewportArea), overViewport.transformTarget())
+		assertEquals(setOf(uvArea, "uv-2"), askedOf.toSet())
 	}
 
 	/**
@@ -220,7 +258,7 @@ class CommandRoutingTest {
 		assertNull(routing(null).transformTarget(), "nothing hovered is nowhere to run it")
 	}
 
-	/** A toolbar button's surface stands in for the hovered one, and the last-touched fallbacks stay as they were. */
+	/** A toolbar button's surface overrides the hovered surface while leaving last-touched fallbacks unchanged. */
 	@Test
 	fun aButtonsSurfaceStandsInForTheHoveredOne() {
 		val lastWorkSurface = HoveredSurface("viewport-2", SpaceKind.Viewport2D)

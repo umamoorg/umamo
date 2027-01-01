@@ -6,7 +6,9 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.BrushKind
+import org.umamo.edit.brush.RelaxMethod
 import org.umamo.edit.canLockBorders
+import org.umamo.edit.hasRelaxMethods
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.familyButtons
@@ -17,11 +19,13 @@ import org.umamo.ui.kit.button.ButtonGroup
 import org.umamo.ui.kit.field.Checkbox
 import org.umamo.ui.kit.field.NumberField
 import org.umamo.ui.kit.field.PropertyFieldRow
+import org.umamo.ui.kit.field.SelectField
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.ViewportSettings
+import org.umamo.ui.viewport.relaxMethodLabel
 
 /** Step size for one chevron press or scrub notch on the Strength field. */
 private const val STRENGTH_ROW_STEP = 0.01f
@@ -51,6 +55,11 @@ internal fun BrushSettingsRows(brush: BrushKind) {
 			modifier = Modifier.fillMaxWidth(),
 		)
 	}
+
+	if (brush.hasRelaxMethods) {
+		RelaxMethodRow(settings.relaxMethod) { method -> brushSettings.update(brush) { present -> present.copy(relaxMethod = method) } }
+	}
+
 	Tooltip(text = stringResource(Res.string.brush_options_falloff_description)) {
 		Text(text = stringResource(Res.string.transform_options_falloff), style = LocalUmamoTypography.current.bodySmall, color = LocalUmamoColors.current.text)
 	}
@@ -84,6 +93,27 @@ internal fun BrushSettingsRows(brush: BrushKind) {
 				label = stringResource(Res.string.brush_options_lock_borders),
 			)
 		}
+	}
+}
+
+/**
+ * Renders the Method row of the Relax brush.
+ *
+ * @param RelaxMethod selected The method in use.
+ * @param Function    onSelect Invoked with the chosen method.
+ */
+@Composable
+private fun RelaxMethodRow(selected: RelaxMethod, onSelect: (RelaxMethod) -> Unit) {
+	// Resolved here because the field's label callback is not composable.
+	val labels = RelaxMethod.entries.associateWith { method -> relaxMethodLabel(method) }
+	PropertyFieldRow(label = stringResource(Res.string.brush_options_method), description = stringResource(Res.string.brush_options_method_description)) {
+		SelectField(
+			selected = selected,
+			options = RelaxMethod.entries,
+			label = { method -> labels.getValue(method) },
+			onSelect = onSelect,
+			modifier = Modifier.fillMaxWidth(),
+		)
 	}
 }
 

@@ -109,7 +109,7 @@ internal suspend fun publishUvScene(
  *
  * @property EditorMode    mode            The editor mode.
  * @property MeshSelection meshSelection   The committed mesh selection.
- * @property Selection     objectSelection The object selection to show: the live circle stroke while one paints objects.
+ * @property Selection     objectSelection The displayed object selection (or the active circle stroke preview).
  * @property PuppetAtlas   committedAtlas  The committed atlas, which a ghost must still be.
  */
 private class UvSessionInputs(

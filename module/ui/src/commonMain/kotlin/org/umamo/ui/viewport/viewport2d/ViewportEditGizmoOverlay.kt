@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.EditorSession
 import org.umamo.edit.editsElements
 import org.umamo.render.ViewportCamera
+import org.umamo.ui.model.LocalPuppetTextures
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
@@ -34,9 +35,13 @@ import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
+import org.umamo.ui.viewport.gizmo.BrushStrokeController
+import org.umamo.ui.viewport.gizmo.BrushStrokeEffects
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
+import org.umamo.ui.viewport.gizmo.dropLatchesWithNothingToEdit
+import org.umamo.ui.viewport.rememberShownBrush
 import org.umamo.ui.viewport.resyncAfterElementGesture
 
 /*
@@ -49,9 +54,8 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *     confirm, cancel, the wheel) - the ModalTransformTarget the pointer loop hands a gesture's events to.
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
- *   - BrushStrokeController.kt: armed brush stroke lifecycle, from press to undo-step commit.
- *   - BrushGesture.kt: the stroke in flight, for Grab and for the brushes that build up dab by dab.
- *   - ShownBrush.kt: determines which brush this area displays (cursor ring and HUD badge).
+ *   - ViewportBrushTarget.kt: adapts brush capture, preview, and commit to the 2D viewport; stroke orchestration
+ *     lives in gizmo/BrushStrokeController.kt.
  *   - MeshDrivePreview.kt: displays uncommitted transform and brush-stroke previews.
  *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle tool, armed brush, idle selection).
  *   - DeformerHover.kt: the lattice or bone the pointer is over in Pose mode, drawn in the hover color (shared
@@ -107,6 +111,7 @@ fun ViewportEditGizmoOverlay(
 	val model by session.model.collectAsState()
 	val activeOperator by session.activeMeshOperator.collectAsState()
 	val activeSelectTool by session.activeSelectTool.collectAsState()
+	val armedBrush by session.armedBrush.collectAsState()
 	// Held as State, not read here: the chrome reads them only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val proportionalEditState = session.proportionalEdit.collectAsState()
@@ -140,6 +145,7 @@ fun ViewportEditGizmoOverlay(
 	val liveGeometryState = rememberUpdatedState(liveGeometry)
 	val liveStage = rememberUpdatedState(stage)
 	val liveCapture = rememberUpdatedState(EditGeometryCapture(model, sessionOwners, stage, liveGeometry))
+	val liveTextures = rememberUpdatedState(LocalPuppetTextures.current)
 
 	// Mounted above the empty-geometry return so pointer-addressed commands (such as Alt+Q) still respond when
 	// all selected drawables sit behind a hidden ancestor.
@@ -149,6 +155,10 @@ fun ViewportEditGizmoOverlay(
 	}
 
 	if (liveGeometry.isEmpty()) {
+		LaunchedEffect(activeOperator, activeSelectTool, armedBrush) {
+			dropLatchesWithNothingToEdit(areaId, session, "notice.edit.noEditableGeometry")
+		}
+
 		return
 	}
 
@@ -176,24 +186,20 @@ fun ViewportEditGizmoOverlay(
 	// Per-area brush stroke controller with its own background drive worker.
 	val brushStroke =
 		remember(areaId) {
-			BrushStrokeController(
-				areaId = areaId,
-				session = session,
-				brushSettings = brushSettings,
-				preview = MeshDrivePreview(session, livePreview ?: LiveMeshPreview(), service::setModel, service::setPosePreview),
-				geometry = { liveCapture.value },
-				backFacingPick = { liveOverlays.value.backFacingPick() },
-				resync = { service.resyncAfterElementGesture(session) },
-			)
+			val target =
+				ViewportBrushTarget(
+					session = session,
+					preview = MeshDrivePreview(session, livePreview ?: LiveMeshPreview(), service::setModel, service::setPosePreview),
+					geometry = { liveCapture.value },
+					textures = { liveTextures.value },
+					backFacingPick = { liveOverlays.value.backFacingPick() },
+					resync = { service.resyncAfterElementGesture(session) },
+				)
+
+			BrushStrokeController(areaId, session, brushSettings, target)
 		}
-	ModalDriveEffect(brushStroke.drive)
-	LaunchedEffect(brushStroke) {
-		brushStroke.followSizeChanges()
-	}
-	LaunchedEffect(brushStroke) {
-		brushStroke.repeatWhileHeld()
-	}
 	val shownBrush = rememberShownBrush(session, areaId)
+	BrushStrokeEffects(session, brushStroke, shownBrush)
 
 	// Abandon any in-flight modal operator or select gesture and clear deformer hover if unmounted mid-gesture.
 	DisposableEffect(modalTransform) {
@@ -204,7 +210,6 @@ fun ViewportEditGizmoOverlay(
 
 			marquee.discard()
 			meshPick.cancel()
-			brushStroke.cancel()
 			deformerHover.clear()
 		}
 	}
@@ -224,23 +229,6 @@ fun ViewportEditGizmoOverlay(
 		session.meshGestureCancelRequests.collect {
 			marquee.cancel()
 			meshPick.cancel()
-			brushStroke.cancel()
-		}
-	}
-
-	// Cancel the active stroke immediately when the brush is disarmed or superseded by another tool.
-	LaunchedEffect(shownBrush) {
-		if (shownBrush == null) {
-			brushStroke.cancel()
-		}
-	}
-
-	// Cancel the active stroke when the session ends running gestures (e.g. on a mode switch).
-	LaunchedEffect(brushStroke) {
-		session.brushStrokeRunning.collect { isRunning ->
-			if (!isRunning) {
-				brushStroke.cancel()
-			}
 		}
 	}
 

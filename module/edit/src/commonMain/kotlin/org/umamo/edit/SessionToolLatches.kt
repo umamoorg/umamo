@@ -106,8 +106,8 @@ interface SessionToolLatches {
 	val activeSelectTool: StateFlow<ActiveSelectTool?>
 
 	/**
-	 * The brush armed in a viewport, or null.  Persists across other tools and undo until disarmed ([clearBrush]), its
-	 * viewport closes ([releaseArea]), or the session leaves an editable selection ([takesBrush]).
+	 * The brush armed in a viewport or UV editor, or null.  Persists across other tools and undo until disarmed
+	 * ([clearBrush]), its area closes ([releaseArea]), or the session leaves a selection it can edit ([takesBrush]).
 	 */
 	val armedBrush: StateFlow<ArmedBrush?>
 

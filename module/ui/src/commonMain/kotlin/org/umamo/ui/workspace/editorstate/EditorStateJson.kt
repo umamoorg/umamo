@@ -26,7 +26,7 @@ const val EDITOR_STATE_AREAS: String = "areas"
 /** An area block's cameras member, holding a `[centerX, centerY, zoom]` per surface the area has shown (UMA §7.3). */
 internal const val AREA_CAMERAS_MEMBER: String = "cameras"
 
-/** The member of a work surface's block holding whether the area shows its toolbar, once the rigger chose (UMA §7.3). */
+/** The member of a work surface's block storing an explicit toolbar visibility choice (UMA §7.3). */
 internal const val TOOLBAR_MEMBER: String = "toolbar"
 
 /**

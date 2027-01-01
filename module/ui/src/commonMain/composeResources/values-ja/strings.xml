@@ -422,7 +422,7 @@
 	<string name="cmd_brush_pie">ブラシ</string>
 	<string name="cmd_brush_grab">グラブブラシ</string>
 	<string name="cmd_brush_push">プッシュブラシ</string>
-	<string name="cmd_brush_smooth">スムーズブラシ</string>
+	<string name="cmd_brush_relax">リラックスブラシ</string>
 	<string name="cmd_brush_pinch">ピンチブラシ</string>
 	<string name="cmd_brush_falloff_smooth">ブラシの減衰: スムーズ</string>
 	<string name="cmd_brush_falloff_sphere">ブラシの減衰: 球状</string>
@@ -554,7 +554,7 @@
 	<string name="history_bone_rotate">ボーンの点を回転</string>
 	<string name="history_brush_grab">グラブブラシ</string>
 	<string name="history_brush_push">プッシュブラシ</string>
-	<string name="history_brush_smooth">スムーズブラシ</string>
+	<string name="history_brush_relax">リラックスブラシ</string>
 	<string name="history_brush_pinch">ピンチブラシ</string>
 	<string name="history_bone_extrude">ボーンを押し出し</string>
 	<string name="history_bone_flip_names">ボーン名を左右反転</string>
@@ -1045,7 +1045,7 @@
 	<string name="notice_uv_placement_overlap">配置が他のタイルと重なっています。アトラスを再パックすると解消できます。</string>
 	<string name="notice_uv_placement_off_page">配置がページの端を超えています。はみ出した部分は切り取られます。</string>
 	<string name="notice_uv_placement_pinned">選択したタイルはピン留めされています。トランスフォームするにはピン留めを解除してください。</string>
-	<string name="notice_edit_no_editable_geometry">編集できるものがありません。選択中のドローアブルはすべて親によって非表示です。</string>
+	<string name="notice_edit_no_editable_geometry">編集できるものがありません。選択中のオブジェクトはすべて、このポーズでは描画されていません。</string>
 	<string name="notice_edit_bone_has_no_pivot">このボーンには編集できる基準点がありません。</string>
 	<string name="notice_edit_bone_hidden_at_rest">このボーンはデフォルトのポーズで描画されないため、編集できません。</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
@@ -1438,6 +1438,10 @@
 	<string name="brush_options_size">サイズ</string>
 	<string name="brush_options_strength">強さ</string>
 	<string name="brush_options_lock_borders">境界を固定</string>
+	<string name="brush_options_method">方式</string>
+	<string name="brush_method_laplacian">ラプラシアン</string>
+	<string name="brush_method_hc">HC</string>
+	<string name="brush_method_geometry">ジオメトリ</string>
 	<string name="transform_options_axis">軸</string>
 	<string name="transform_options_pivot_depth">奥行き</string>
 	<string name="transform_options_depth_surface">面</string>
@@ -1630,6 +1634,7 @@
 	<string name="brush_options_falloff_description">ブラシの効果が、中心から端に向かって弱まっていく曲線。</string>
 	<string name="brush_options_connected_description">ブラシの対象を、ストロークを始めた位置に最も近い点と、ブラシの内側でつながっている点に限ります。</string>
 	<string name="brush_options_lock_borders_description">メッシュやラティスの輪郭が動かないようにし、ブラシの効果を内側だけに限ります。</string>
+	<string name="brush_options_method_description">点の移動先の決め方。「ラプラシアン」は点の間隔を均等にし、「HC」はメッシュを縮めずに滑らかにし、「ジオメトリ」はメッシュを UV と、ラティスをデフォルト形状と比べて、伸びや歪みを元に戻します。</string>
 	<string name="transform_options_axis_description">選択がピボットを中心に回転する軸。</string>
 	<string name="transform_options_pivot_depth_description">ピボットを Y 軸に沿って前方または後方へ動かした距離。</string>
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>

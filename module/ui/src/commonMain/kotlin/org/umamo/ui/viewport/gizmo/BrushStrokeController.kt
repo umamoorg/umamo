@@ -1,4 +1,4 @@
-package org.umamo.ui.viewport.viewport2d
+package org.umamo.ui.viewport.gizmo
 
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
@@ -12,75 +12,58 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshSelection
-import org.umamo.edit.MeshTopology
-import org.umamo.edit.brush.BrushMesh
+import org.umamo.edit.brush.BrushPass
 import org.umamo.edit.brush.BrushSample
 import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.brush.adjusted
 import org.umamo.edit.brush.strokeRows
 import org.umamo.edit.editKind
-import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.worksInPlace
 import org.umamo.render.ViewportCamera
-import org.umamo.runtime.model.drawableId
-import org.umamo.ui.transform.BrushDriveRequest
-import org.umamo.ui.transform.BrushDriveResult
-import org.umamo.ui.transform.commitDrive
-import org.umamo.ui.transform.computeBrushDrive
-import org.umamo.ui.transform.registerBrushStrokeAdjustment
-import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ViewportSettings
-import org.umamo.ui.viewport.gizmo.ModalDriveWorker
-import org.umamo.ui.viewport.gizmo.ModalGestureState
-import org.umamo.ui.viewport.gizmo.holdsPrimary
-import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.wheelSteps
 import kotlin.time.Duration.Companion.milliseconds
 
-/** How often a stroke held still lays down another dab, in milliseconds. */
+/** Interval between repeated dabs while the pointer is held stationary, in milliseconds. */
 private const val HELD_DAB_INTERVAL_MILLIS = 50L
 
 /**
- * Manages armed brush strokes for one viewport area over editable meshes and lattices, previewing
- * deformations through [drive] and committing each stroke as a single adjustable undo step on release.
+ * Manages armed brush strokes for one area for its [target], previewing them through [drive] and committing
+ * each stroke as a single adjustable undo step on release.
  *
  * One instance per area, created with `remember(areaId)`, because the pointer loop captures it for its lifetime.
+ * [BrushStrokeEffects] drives its side effects alongside the pointer loop.
  *
- * @param String             areaId         The viewport area the overlay covers.
- * @param EditorSession      session        The session owning the model, selection, and armed brush.
- * @param BrushSettingsStore brushSettings  The application's brush settings.
- * @param MeshDrivePreview   preview        Target for uncommitted stroke previews.
- * @param Function           geometry       Returns the session geometry as last composed by the overlay.
- * @param Function           backFacingPick Returns the area's back-facing pick policy, read at each press.
- * @param Function           resync         Restores the renderer to the committed model after a stroke ends.
+ * @param String             areaId        The area the overlay covers.
+ * @param EditorSession      session       The session owning the model, selection, and armed brush.
+ * @param BrushSettingsStore brushSettings The application's brush settings.
+ * @param BrushTarget        target        The area's editable brush target.
  */
-internal class BrushStrokeController(
+internal class BrushStrokeController<TShare : Any, TResult : Any>(
 	private val areaId: String,
 	private val session: EditorSession,
 	private val brushSettings: BrushSettingsStore,
-	private val preview: MeshDrivePreview,
-	private val geometry: () -> EditGeometryCapture,
-	private val backFacingPick: () -> BackFacingPick,
-	private val resync: () -> Unit,
+	private val target: BrushTarget<TShare, TResult>,
 ) {
-	private val gesture = ModalGestureState<BrushGesture, MeshRestPositions>()
+	private val gesture = ModalGestureState<BrushGesture<TShare, TResult>, Nothing>()
 
-	// Last published drive result, committed on release.
-	private var published: BrushDriveResult? = null
+	// Last published result, committed on release.
+	private var published: BrushStrokeResult<TResult>? = null
 
-	/** Background worker that computes stroke deformations off the UI thread, driven by `ModalDriveEffect`. */
+	/** Background worker that computes strokes off the UI thread, driven by `ModalDriveEffect`. */
 	val drive =
-		ModalDriveWorker<BrushDriveRequest, BrushDriveResult>(
+		ModalDriveWorker<BrushStrokeRequest<TShare, TResult>, BrushStrokeResult<TResult>>(
 			gesture = gesture,
-			computeSequential = ::computeBrushDrive,
-			computeOffThread = { request -> computeBrushDriveParallel(request) },
+			computeSequential = { request -> computeBrushStroke(request) },
+			computeOffThread = { request -> computeBrushStrokeParallel(request) },
 			publish = { request, result ->
 				published = result
 				gesture.capture?.advanceTo(result)
-				preview.show(request.baseModel, result.drive)
+				target.show(request.baseModel, result.landed)
 			},
 		)
 
@@ -88,7 +71,7 @@ internal class BrushStrokeController(
 	val isRunning: Boolean get() = gesture.capture != null
 
 	/**
-	 * Handles a pointer event while [brush] is armed in this viewport.
+	 * Handles a pointer event while [brush] is armed in this area.
 	 *
 	 * @param BrushKind          brush  The armed brush.
 	 * @param PointerEvent       event  The full pointer event (buttons and modifiers).
@@ -177,8 +160,8 @@ internal class BrushStrokeController(
 	}
 
 	/**
-	 * Keeps a brush that works in place going while the pointer is held still during a stroke.  Runs while the overlay is
-	 * mounted.
+	 * Emits repeated dabs for in-place brushes while the pointer is held stationary during a stroke.  Runs while the
+	 * overlay is mounted.
 	 */
 	suspend fun repeatWhileHeld() {
 		snapshotFlow { gesture.capture }.collectLatest { stroke ->
@@ -191,14 +174,14 @@ internal class BrushStrokeController(
 			while (true) {
 				delay(HELD_DAB_INTERVAL_MILLIS.milliseconds)
 
-				// A stroke can end before this flow hears of it.
+				// Guard against the stroke ending before collection cancels.
 				if (gesture.capture !== stroke) {
 					return@collectLatest
 				}
 
 				val dabCount = stroke.stroke.dabs().size
 
-				// Travel lays down dabs of its own, so a held one is only due when there was none since the last check.
+				// Pointer movement already appends dabs, so only emit a held dab if none were added since the last check.
 				if (dabCount == lastCount) {
 					follow(stroke, stroke.stroke.samples.last().copy(isHeld = true), stroke.camera)
 					lastCount = dabCount + 1
@@ -216,70 +199,45 @@ internal class BrushStrokeController(
 		}
 
 		published = null
-		preview.clear()
 		session.setBrushStrokeRunning(false)
-		resync()
+		target.clear()
 	}
 
 	/**
-	 * Starts a stroke over the currently editable owners.
+	 * Starts a stroke against the area's current target.
 	 *
 	 * @param BrushKind      brush      The brush.
 	 * @param Offset         position   The press in area-local pixels.
 	 * @param ViewportCamera camera     The area camera.
 	 * @param IntSize        size       The area size in pixels.
-	 * @param Boolean        isInverted Whether the stroke is inverted, which holds until its release.
+	 * @param Boolean        isInverted Whether the stroke is inverted for its entire duration.
 	 */
 	private fun begin(brush: BrushKind, position: Offset, camera: ViewportCamera, size: IntSize, isInverted: Boolean) {
-		// A press can arrive before recomposition reflects the previous stroke; using stale geometry would revert it.
-		val captured = geometry().takeIf { composed -> composed.isCurrentFor(session) } ?: captureEditGeometry(session)
 		val settings = brushSettings[brush]
-		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology, movablePoints(owner, settings, session.meshSelection.value)) }
-		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly, settings.lockBorders, isInverted)
-		val begun = if (brush == BrushKind.Grab) GrabGesture(captured, meshes, stroke, settings.size, camera) else DabGesture(brush, captured, meshes, stroke, settings.size, camera)
+		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly, settings.lockBorders, isInverted, settings.relaxMethod)
+		val begun = BrushGesture(brush, target.capture(settings), stroke, settings.size, camera)
 		gesture.begin(begun, position)
 		session.setBrushStrokeRunning(true)
 
-		// The press is a dab of its own, which a brush that works in place already shows.
+		// In-place brushes apply a dab immediately on press.
 		if (brush.worksInPlace) {
 			drive.submit(begun.request(session.model.value))
 		}
 	}
 
 	/**
-	 * Computes which points of [owner] the brush may move, respecting selection-only and back-facing masks.
-	 *
-	 * @param EditOwnerGeometry owner     The owner being captured.
-	 * @param BrushSettings     settings  The active brush settings.
-	 * @param MeshSelection     selection The current mesh selection.
-	 * @return BooleanArray? Per-point mask, or null if all points may move.
-	 */
-	private fun movablePoints(owner: EditOwnerGeometry, settings: BrushSettings, selection: MeshSelection): BooleanArray? {
-		val facesAway = owner.gizmoFor(backFacingPick()).backFacing?.vertices
-
-		if (!settings.selectedOnly && facesAway == null) {
-			return null
-		}
-
-		val pointCount = owner.worldPosed.size / 2
-		val selected = if (settings.selectedOnly) MeshTopology.coveredVertexIndicesWithin(selection.elementsOf(owner.owner), owner.topology, pointCount) else null
-
-		return BooleanArray(pointCount) { pointIndex -> (selected == null || pointIndex in selected) && facesAway?.get(pointIndex) != true }
-	}
-
-	/**
-	 * Converts pointer position and brush radius into world space using [camera].
+	 * Converts pointer position and brush radius into [camera]'s coordinate space (world units or page texels).
 	 *
 	 * @param BrushKind      brush    The brush.
 	 * @param Offset         position The pointer position in area-local pixels.
 	 * @param ViewportCamera camera   The area camera.
 	 * @param IntSize        size     The area size in pixels.
-	 * @return BrushSample The world-space brush sample.
+	 * @return BrushSample The brush sample.
 	 */
 	private fun sampleAt(brush: BrushKind, position: Offset, camera: ViewportCamera, size: IntSize): BrushSample {
-		val (worldX, worldZ) = screenToWorld(position.x, position.y, camera, size)
+		val (x, y) = screenToWorld(position.x, position.y, camera, size)
 
-		return BrushSample(worldX, worldZ, brushSettings[brush].size / camera.zoom)
+		return BrushSample(x, y, brushSettings[brush].size / camera.zoom)
 	}
 
 	/**
@@ -289,8 +247,8 @@ internal class BrushStrokeController(
 	 * @param BrushSample    next   The updated pointer position and brush radius.
 	 * @param ViewportCamera camera The camera used to compute [next].
 	 */
-	private fun follow(stroke: BrushGesture, next: BrushSample, camera: ViewportCamera) {
-		stroke.camera = camera
+	private fun follow(stroke: BrushGesture<TShare, TResult>, next: BrushSample, camera: ViewportCamera) {
+		stroke.lookThrough(camera)
 
 		// A held sample always counts, since it lays down a dab where the pointer already is.
 		if (!next.isHeld && next == stroke.stroke.samples.last().copy(isHeld = false)) {
@@ -302,26 +260,41 @@ internal class BrushStrokeController(
 	}
 
 	/**
-	 * Finishes [stroke] and commits its result as one undo step if it left any point somewhere else.
+	 * Finishes [stroke] and commits its result as one undo step if any vertex moved.
 	 *
 	 * @param BrushGesture stroke The active stroke.
 	 */
-	private fun finish(stroke: BrushGesture) {
+	private fun finish(stroke: BrushGesture<TShare, TResult>) {
 		drive.settle()
 
 		val result = published
 
-		if (result != null && result.movedByOwner.isNotEmpty()) {
-			val movedIndicesByDrawable = result.movedByOwner.entries.mapNotNull { (owner, moved) -> owner.drawableId?.let { drawableId -> drawableId to moved.toList() } }.toMap()
-			val stage = stroke.captured.stage
-
-			if (session.commitDrive(result.drive.foldedOnto(session.model.value), stage, stroke.brush.editKind, movedIndicesByDrawable)) {
-				val rows = stroke.stroke.strokeRows(stroke.brush, stroke.shownSize, ViewportSettings.BRUSH_SIZE_RANGE)
-				registerBrushStrokeAdjustment(session, areaId, rows, stroke.brush, stroke.stroke, stroke.shownZoom, stroke.meshes, stroke.geometries, stage)
-			}
+		if (result != null && result.moved.isNotEmpty() && stroke.captured.commit(session, result.landed, result.moved, stroke.brush.editKind)) {
+			registerBrushStrokeAdjustment(session, areaId, stroke)
 		}
 
 		// Once committed, tear down the preview and resync the renderer to the committed model.
 		cancel()
+	}
+}
+
+/**
+ * Registers a committed brush stroke on the operation strip.  Each adjustment replays the full stroke from its initial state.
+ *
+ * @param EditorSession session The editor session.
+ * @param String        areaId  The area hosting the strip.
+ * @param BrushGesture  gesture The committed stroke.
+ */
+private fun <TShare : Any, TResult : Any> registerBrushStrokeAdjustment(session: EditorSession, areaId: String, gesture: BrushGesture<TShare, TResult>) {
+	// Copy values out of the gesture so the strip callback does not retain its mutable state.
+	val brush = gesture.brush
+	val stroke = gesture.stroke
+	val captured = gesture.captured
+	val pixelsPerUnit = gesture.shownZoom
+	val rows = stroke.strokeRows(brush, gesture.shownSize, ViewportSettings.BRUSH_SIZE_RANGE)
+
+	session.registerAdjustableOperation(AdjustableOperationKind.BrushStroke, session.model.value, areaId, rows) { record ->
+		val pass = BrushPass(brush, stroke.adjusted(brush, record.parameters, pixelsPerUnit), captured.meshes)
+		captured.amend(session, record, computeBrushStroke(BrushStrokeRequest(pass, captured, record.baseSnapshot.model)).landed)
 	}
 }

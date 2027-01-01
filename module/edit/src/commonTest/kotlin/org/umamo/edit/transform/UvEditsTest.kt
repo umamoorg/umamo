@@ -3,6 +3,7 @@ package org.umamo.edit.transform
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelection
@@ -131,7 +132,7 @@ class UvEditsTest {
 		assertFalse(session.dirty.value, "selection setup never dirties the document")
 
 		session.commitMeshUvs(
-			MeshChange.TransformUvs(mapOf(DrawableId("a") to listOf(0, 1, 2), DrawableId("b") to listOf(0, 1, 2)), MeshOperatorKind.Grab),
+			MeshChange.TransformUvs(mapOf(DrawableId("a") to listOf(0, 1, 2), DrawableId("b") to listOf(0, 1, 2)), ElementEditKind.Grab),
 			mapOf(
 				DrawableId("a") to floatArrayOf(0.3f, 0.2f, 0.5f, 0.2f, 0.7f, 0.5f),
 				DrawableId("b") to floatArrayOf(0.2f, 0.7f, 0.4f, 0.7f, 0.2f, 0.8f),
@@ -156,10 +157,10 @@ class UvEditsTest {
 		val modelBefore = session.model.value
 		val stepsBefore = session.historyView.value.steps.size
 
-		session.commitMeshUvs(MeshChange.TransformUvs(emptyMap(), MeshOperatorKind.Grab), emptyMap())
-		session.commitMeshUvs(MeshChange.TransformUvs(mapOf(DrawableId("a") to emptyList()), MeshOperatorKind.Grab), mapOf(DrawableId("a") to FloatArray(4)))
+		session.commitMeshUvs(MeshChange.TransformUvs(emptyMap(), ElementEditKind.Grab), emptyMap())
+		session.commitMeshUvs(MeshChange.TransformUvs(mapOf(DrawableId("a") to emptyList()), ElementEditKind.Grab), mapOf(DrawableId("a") to FloatArray(4)))
 		session.commitMeshUvs(
-			MeshChange.TransformUvs(mapOf(DrawableId("a") to emptyList()), MeshOperatorKind.Grab),
+			MeshChange.TransformUvs(mapOf(DrawableId("a") to emptyList()), ElementEditKind.Grab),
 			mapOf(DrawableId("a") to modelBefore.drawables[0].mesh!!.uvs),
 		)
 

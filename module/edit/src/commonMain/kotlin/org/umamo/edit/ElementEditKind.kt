@@ -13,7 +13,7 @@ enum class ElementEditKind {
 	ResetToUvShape,
 	GrabBrush,
 	PushBrush,
-	SmoothBrush,
+	RelaxBrush,
 	PinchBrush,
 }
 
@@ -37,6 +37,6 @@ val BrushKind.editKind: ElementEditKind
 		when (this) {
 			BrushKind.Grab -> ElementEditKind.GrabBrush
 			BrushKind.Push -> ElementEditKind.PushBrush
-			BrushKind.Smooth -> ElementEditKind.SmoothBrush
+			BrushKind.Relax -> ElementEditKind.RelaxBrush
 			BrushKind.Pinch -> ElementEditKind.PinchBrush
 		}

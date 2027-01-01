@@ -11,6 +11,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -19,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.getString
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.ArmedBrush
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
@@ -27,8 +30,10 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.cmd_brush_grab
 import org.umamo.ui.resources.cmd_mesh_circle_select
 import org.umamo.ui.resources.cmd_mesh_grab
+import org.umamo.ui.resources.hud_brush
 import org.umamo.ui.sidebar.ProvideSidebarLocals
 import org.umamo.ui.sidebar.builtInSidebarRegistry
 import org.umamo.ui.theme.UmamoTheme
@@ -39,6 +44,9 @@ import org.umamo.ui.viewport.uv.uvEditSession
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.AreaToolbarHub
 import org.umamo.ui.workspace.LocalAreaToolbarHub
+import org.umamo.ui.workspace.LocalRelationPick
+import org.umamo.ui.workspace.PickKind
+import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.commands.inMemorySettings
 import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.shellCommandTables
@@ -59,8 +67,8 @@ private const val AREA_TAG = "uvArea"
 private val OPEN_SURFACE = Offset(200f, 200f)
 
 /**
- * Verifies that the UV editor shows the shared toolbar, registers its visibility, runs the tools in its own area, and
- * keeps the pointer from the surface underneath except while a gesture runs.
+ * Tests that the UV editor hosts the shared toolbar, registers its visibility toggle, scopes tool actions to its area,
+ * and blocks pointer input except during active gestures.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvEditorToolbarTest {
@@ -70,11 +78,13 @@ class UvEditorToolbarTest {
 	 * @param EditorSession             session The Edit-mode session.
 	 * @param AreaToolbarHub            hub     The hub the area registers its toolbar into.
 	 * @param StubPuppetViewportService service The render service the area's navigation drives.
+	 * @param RelationPickController    pick    The relation pick the window shares.
 	 */
 	private fun ComposeUiTest.mountUvEditor(
 		session: EditorSession,
 		hub: AreaToolbarHub = AreaToolbarHub(),
 		service: StubPuppetViewportService = StubPuppetViewportService(),
+		pick: RelationPickController = RelationPickController(),
 	) {
 		val registry = builtInSidebarRegistry()
 		val settings = inMemorySettings()
@@ -90,6 +100,7 @@ class UvEditorToolbarTest {
 					LocalPuppetViewportService provides service,
 					LocalAreaToolbarHub provides hub,
 					LocalCommands provides commands,
+					LocalRelationPick provides pick,
 				) {
 					Box(modifier = Modifier.size(600.dp, 400.dp).testTag(AREA_TAG)) {
 						UvEditorSpace(AreaScope(UV_AREA))
@@ -100,7 +111,7 @@ class UvEditorToolbarTest {
 		waitForIdle()
 	}
 
-	/** The area registers its toolbar where T finds it, and hiding it there takes the buttons away. */
+	/** Registers the toolbar with the area hub so toggling visibility hides and restores its buttons. */
 	@Test
 	fun theAreaRegistersItsToolbarAndHidesIt() =
 		runComposeUiTest {
@@ -119,7 +130,7 @@ class UvEditorToolbarTest {
 			onNodeWithContentDescription(grab).assertExists()
 		}
 
-	/** Pressing a button arms the tool in the area the toolbar is in, and pressing it again puts the tool down. */
+	/** Clicking a tool button arms the tool in this area; clicking it again disarms it. */
 	@Test
 	fun aButtonArmsItsToolInThisArea() =
 		runComposeUiTest {
@@ -150,7 +161,47 @@ class UvEditorToolbarTest {
 			assertNull(session.activeMeshOperator.value)
 		}
 
-	/** A wheel turn or a middle drag on the toolbar, its gaps included, never moves the view; one beside it does. */
+	/** Arming a brush from the toolbar edits this area's UVs and captures scroll-wheel resizing while middle-drag still pans. */
+	@Test
+	fun aBrushArmedFromItsButtonKeepsTheWheel() =
+		runComposeUiTest {
+			val grabBrush = getString(Res.string.cmd_brush_grab)
+			val session = uvEditSession()
+			val service = StubPuppetViewportService()
+			mountUvEditor(session, service = service)
+
+			onNodeWithContentDescription(grabBrush).performClick()
+			waitForIdle()
+			assertEquals(ArmedBrush(BrushKind.Grab, UV_AREA, editsUvs = true), session.armedBrush.value)
+			turnTheWheelAndPanAt(OPEN_SURFACE)
+			assertTrue(service.zoomRequests.isEmpty(), "the wheel does not zoom")
+			assertTrue(service.panRequests.isNotEmpty(), "the middle drag pans")
+
+			onNodeWithContentDescription(grabBrush).performClick()
+			waitForIdle()
+			assertNull(session.armedBrush.value)
+			turnTheWheelAndPanAt(OPEN_SURFACE)
+			assertEquals(listOf(UV_AREA), service.zoomRequests, "with the brush down it zooms again")
+		}
+
+	/** An eyedropper picks in the 2D viewport and not here, so a brush over the UVs keeps its badge and the wheel. */
+	@Test
+	fun anEyedropperLeavesABrushOverUvsInUse() =
+		runComposeUiTest {
+			val grabBrush = getString(Res.string.cmd_brush_grab)
+			val service = StubPuppetViewportService()
+			val pick = RelationPickController()
+			mountUvEditor(uvEditSession(), service = service, pick = pick)
+			onNodeWithContentDescription(grabBrush).performClick()
+			runOnIdle { pick.arm(setOf(PickKind.Deformer)) {} }
+			waitForIdle()
+
+			onNodeWithText(getString(Res.string.hud_brush, grabBrush, 40, "1.00")).assertExists()
+			turnTheWheelAndPanAt(OPEN_SURFACE)
+			assertTrue(service.zoomRequests.isEmpty(), "the wheel does not zoom")
+		}
+
+	/** Scrolling or middle-dragging over the toolbar (including gaps) does not move the view; doing so on the surface does. */
 	@Test
 	fun thePointerOverTheToolbarNeverMovesTheView() =
 		runComposeUiTest {
@@ -172,7 +223,7 @@ class UvEditorToolbarTest {
 			assertTrue(service.panRequests.isNotEmpty(), "and pans")
 		}
 
-	/** While a gesture runs, a click over a button is the gesture's; once it ends, the button works again. */
+	/** While a gesture is active, clicks over toolbar buttons pass through to the gesture until it ends. */
 	@Test
 	fun aRunningGesturePassesThroughTheToolbar() =
 		runComposeUiTest {

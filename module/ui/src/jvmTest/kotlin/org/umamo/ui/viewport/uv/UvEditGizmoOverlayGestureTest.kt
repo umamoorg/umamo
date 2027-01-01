@@ -102,7 +102,7 @@ class UvEditGizmoOverlayGestureTest {
 			assertEquals(1, fixture.renderSync.resyncs, "exactly one resync")
 		}
 
-	/** A Grab begun with the pointer off the area, as from a toolbar button, measures from where the pointer comes back. */
+	/** A Grab started while the pointer is outside the area (such as from a toolbar button) anchors at the pointer's re-entry position. */
 	@Test
 	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
 		runComposeUiTest {

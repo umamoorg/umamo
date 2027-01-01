@@ -43,7 +43,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	/** The pointer position the gesture started at (the transform's origin), or null when idle. */
 	var gestureStart by mutableStateOf<Offset?>(null)
 
-	/** Whether the gesture began with the pointer off the surface and has not seen it arrive yet. */
+	/** Whether the gesture started off-surface and is waiting for the pointer to enter. */
 	private var startsOnArrival = false
 
 	/**
@@ -100,8 +100,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	}
 
 	/**
-	 * Moves the origin to where the pointer arrives on the surface, for a gesture that began with it elsewhere.  Called
-	 * with every pointer event of a running gesture; only the first one has an effect.
+	 * Sets the gesture origin to the first pointer position that arrives on the surface after an off-surface start.
 	 *
 	 * @param Offset pointer The event's pointer position.
 	 */

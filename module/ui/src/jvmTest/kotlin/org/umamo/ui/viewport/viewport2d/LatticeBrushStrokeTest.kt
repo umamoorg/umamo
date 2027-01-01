@@ -14,12 +14,14 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.transform.beginBrush
 import org.umamo.render.eval.DrawableSpaceResolver
 import org.umamo.render.eval.WarpLattice
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.LatticeDepth
@@ -37,6 +39,7 @@ import org.umamo.ui.viewport.gizmo.gizmoAreaTag
 import org.umamo.ui.viewport.gizmo.moveIn
 import org.umamo.ui.viewport.gizmo.pressIn
 import org.umamo.ui.viewport.gizmo.releaseIn
+import org.umamo.ui.viewport.gizmo.scrollIn
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -285,7 +288,48 @@ class LatticeBrushStrokeTest {
 			assertPoints(listOf(0f, 0f, 40f, 0f, 4f, -10f, 0f, -40f, 40f, -40f, 4f, -40f), session, "not dimmed, it moves alone")
 		}
 
+	/** A pose that does not draw the lattice puts the brush down with a notice, so the wheel zooms again, and no brush can be armed there. */
+	@Test
+	fun aPoseThatDoesNotDrawTheLatticePutsTheBrushDown() =
+		runComposeUiTest {
+			val fixture = mountBrushing(latticeSession(EditorMode.Pose, modelWithBodyKeyedToHalf()))
+			val session = fixture.session
+			moveIn(LEFT_AREA, listOf(onPointOne))
+			scrollIn(LEFT_AREA, 1f)
+			assertTrue(fixture.service.zoomRequests.isEmpty(), "fixture: the brush takes the wheel")
+
+			session.commitPose(ParameterChange.SetValue(listOf(LATTICE_RIG_PARAMETER)), session.pose.value + (LATTICE_RIG_PARAMETER to 1f))
+			waitForIdle()
+			assertEquals(listOf(body), session.meshSelection.value.owners, "fixture: the lattice is still what is posed")
+			assertNull(warpLatticeAt(session.model.value, session.pose.value, LATTICE_RIG_BODY), "fixture: the pose does not draw it")
+
+			assertNull(session.armedBrush.value)
+			val notice = assertNotNull(session.notice.value)
+			assertEquals("notice.edit.noEditableGeometry", notice.messageKey)
+			scrollIn(LEFT_AREA, 1f)
+			assertEquals(listOf(LEFT_AREA), fixture.service.zoomRequests)
+
+			session.beginBrush(BrushKind.Push, LEFT_AREA)
+			waitForIdle()
+			assertNull(session.armedBrush.value, "armed over nothing")
+			assertEquals(notice.serial + 1, session.notice.value?.serial, "one notice, not one per area")
+		}
+
 	private companion object {
+		/** The rig with the body warp keyed from -1 to 0.5 alone, so a parameter past 0.5 does not draw it. */
+		fun modelWithBodyKeyedToHalf(): PuppetModel {
+			val rig = latticeRigModel()
+
+			return rig.copy(
+				deformers =
+					rig.deformers.map { deformer ->
+						val warp = (deformer as? Deformer.Warp)?.takeIf { warp -> warp.id == LATTICE_RIG_BODY } ?: return@map deformer
+						val grid = assertNotNull(warp.geometryGrid)
+						warp.copy(geometryGrid = KeyformGrid(listOf(KeyformAxis(LATTICE_RIG_PARAMETER, floatArrayOf(-1f, 0.5f))), grid.cells))
+					},
+			)
+		}
+
 		/**
 		 * The rig with the body warp two cells wide and nothing inside it, its right cell folded back over its left one: points
 		 * 0, 1, and 2 along the top are at x 0, 40, and 4, so 2 faces away and lies beside 0.  Its depth differs per key.

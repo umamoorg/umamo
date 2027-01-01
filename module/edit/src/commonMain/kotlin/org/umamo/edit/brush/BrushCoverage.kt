@@ -52,21 +52,29 @@ internal class BrushMeshBounds {
 /**
  * A mesh or lattice targetable by a brush stroke.
  *
- * @property FloatArray      positions Interleaved (x, y) coordinates in stroke space.  Immutable once handed to the stroke.
- * @property ElementTopology topology  Edge topology matching [positions].
- * @property BooleanArray?   canMove   Per-vertex movability flags, or null when all vertices are movable.
+ * @property FloatArray      positions   Interleaved (x, y) coordinates in stroke space.  Immutable once handed to the stroke.
+ * @property ElementTopology topology    Edge topology matching [positions].
+ * @property BooleanArray?   canMove     Per-vertex movability flags, or null when all vertices are movable.
+ * @property RelaxGuides     relaxGuides Topology and reference-shape guides for Relax, shared across copies so a stroke
+ *                                       computes them once.
  */
 class BrushMesh private constructor(
 	val positions: FloatArray,
 	val topology: ElementTopology,
 	val canMove: BooleanArray?,
-	private val sharedNeighbors: Lazy<SmoothingNeighbors>,
+	internal val relaxGuides: RelaxGuides,
 ) {
-	constructor(positions: FloatArray, topology: ElementTopology, canMove: BooleanArray? = null) :
-		this(positions, topology, canMove, lazy(LazyThreadSafetyMode.PUBLICATION) { SmoothingNeighbors(topology) })
-
-	/** The neighbors the Smooth brush averages.  Every [copy] shares them, so a stroke works them out once. */
-	internal val smoothingNeighbors: SmoothingNeighbors get() = sharedNeighbors.value
+	/**
+	 * Creates a mesh snapshot at pointer press.
+	 *
+	 * @param FloatArray      positions     Interleaved (x, y) coordinates in stroke space.
+	 * @param ElementTopology topology      Edge topology matching [positions].
+	 * @param BooleanArray?   canMove       Per-vertex movability flags, or null when all vertices are movable.
+	 * @param Function        followedShape Lazily returns reference-shape vertex positions (arbitrary scale and rotation)
+	 *                                      for Geometry relax, or null to skip it.  May be invoked from any thread.
+	 */
+	constructor(positions: FloatArray, topology: ElementTopology, canMove: BooleanArray? = null, followedShape: () -> FloatArray? = { null }) :
+		this(positions, topology, canMove, RelaxGuides(topology, followedShape))
 
 	internal val bounds: BrushMeshBounds = BrushMeshBounds()
 
@@ -77,11 +85,11 @@ class BrushMesh private constructor(
 	}
 
 	/**
-	 * Returns the mesh with positions of its own, which the brush that asked for it may still change.
+	 * Returns a shallow copy with an independent mutable positions array.
 	 *
 	 * @return BrushMesh The copy.
 	 */
-	internal fun copy(): BrushMesh = BrushMesh(positions.copyOf(), topology, canMove, sharedNeighbors)
+	internal fun copy(): BrushMesh = BrushMesh(positions.copyOf(), topology, canMove, relaxGuides)
 
 	/**
 	 * Whether vertex [vertexIndex] is movable.

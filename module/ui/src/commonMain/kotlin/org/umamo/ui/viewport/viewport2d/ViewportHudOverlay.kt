@@ -16,6 +16,7 @@ import org.umamo.ui.viewport.ModalOperatorBadge
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportZoomBadge
+import org.umamo.ui.viewport.rememberShownBrush
 import kotlin.math.roundToInt
 
 /**

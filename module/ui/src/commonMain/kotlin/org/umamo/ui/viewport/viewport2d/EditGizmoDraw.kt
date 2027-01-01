@@ -18,6 +18,7 @@ import org.umamo.ui.theme.LocalUmamoCursors
 import org.umamo.ui.theme.SelectionOverlayStyle
 import org.umamo.ui.theme.drawRubberBand
 import org.umamo.ui.viewport.BrushSettingsStore
+import org.umamo.ui.viewport.gizmo.BrushStrokeController
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.ModalGestureState
 import org.umamo.ui.viewport.gizmo.drawBrushAffordance
@@ -48,7 +49,7 @@ internal fun DrawScope.drawEditGizmoChrome(
 	gesture: ModalGestureState<EditGesture, MeshRestPositions>,
 	ownedSelectTool: ActiveSelectTool?,
 	shownBrush: BrushKind?,
-	brushStroke: BrushStrokeController,
+	brushStroke: BrushStrokeController<*, *>,
 	brushSettings: BrushSettingsStore,
 	hudOperator: ActiveOperator?,
 	axisConstraint: State<TransformAxisConstraint?>,

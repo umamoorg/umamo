@@ -344,7 +344,7 @@ class PersistentViewStatesTest {
 		assertTrue(writesOnlyNulls(state))
 	}
 
-	/** Toolbar and sidebar members of the wrong type are skipped, a width not above zero reads as the default, and one too wide is held. */
+	/** Toolbar and sidebar members of the wrong type are skipped, non-positive widths fall back to the default, and excessive widths are clamped. */
 	@Test
 	fun brokenChromeMembersAreSkipped() {
 		val broken =
@@ -368,8 +368,7 @@ class PersistentViewStatesTest {
 	}
 
 	/**
-	 * The UV editor writes its overlays, toolbar, and sidebar beside its texture selection, the overlays with only the
-	 * keys a UV editor has overlays for and the toolbar and sidebar in the 2D viewport's shape.
+	 * Round-trips the UV editor's overlays (UV-specific keys only), toolbar, and sidebar alongside its texture selection.
 	 */
 	@Test
 	fun theUvEditorRoundTripsItsOverlaysAndChromeBesideItsTexture() {

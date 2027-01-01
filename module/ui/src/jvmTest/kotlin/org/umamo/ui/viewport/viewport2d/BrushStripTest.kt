@@ -11,6 +11,9 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.brush.BrushParameterKeys
+import org.umamo.edit.brush.RelaxMethod
+import org.umamo.edit.brush.choiceKey
+import org.umamo.edit.hasRelaxMethods
 import org.umamo.edit.transform.choiceKey
 import org.umamo.edit.withParameter
 import org.umamo.ui.viewport.BrushSettings
@@ -89,6 +92,7 @@ class BrushStripTest {
 				Triple(BrushParameterKeys.FALLOFF, ProportionalFalloff.Sharp.choiceKey, painted.copy(falloff = ProportionalFalloff.Sharp)),
 				Triple(BrushParameterKeys.CONNECTED_ONLY, true, painted.copy(connectedOnly = true)),
 			)
+		val relaxMethodChanges = (RelaxMethod.entries - painted.relaxMethod).map { method -> Triple(BrushParameterKeys.RELAX_METHOD, method.choiceKey, painted.copy(relaxMethod = method)) }
 
 		for ((brush, edited) in everyBrushAndKind) {
 			runComposeUiTest {
@@ -96,7 +100,7 @@ class BrushStripTest {
 				val session = fixture.session
 				val before = edited.points(session)
 
-				for ((key, value, settings) in changes) {
+				for ((key, value, settings) in if (brush.hasRelaxMethods) changes + relaxMethodChanges else changes) {
 					val name = "$brush over ${edited.name}, $key $value"
 					strokeOver(edited)
 					val asPainted = edited.points(session)
@@ -175,8 +179,8 @@ class BrushStripTest {
 	}
 
 	/**
-	 * After a size changed during the stroke, the strip shows the one it ended with for Grab, which measures its reach
-	 * once, and the one at the press for the brushes that build up.  Either way an edit that puts the shown size back changes nothing.
+	 * After a mid-stroke resize, the strip shows the final size for Grab (which measures reach once) and the initial size
+	 * for incremental brushes; re-entering that shown size is a no-op.
 	 */
 	@Test
 	fun theStripShowsTheSizeTheBrushGoesBy() {
@@ -203,13 +207,13 @@ class BrushStripTest {
 		}
 	}
 
-	/** Lock Borders on the strip takes back what the stroke did to the outline, and off again it is as it was painted. */
+	/** Toggling Lock Borders on the strip reverts boundary movement, and turning it off restores the painted result. */
 	@Test
 	fun lockBordersCanBeSetAfterward() {
 		for (edited in EVERY_BRUSHED_OWNERS) {
 			runComposeUiTest {
-				// Too small to reach the point in the middle of either lattice.
-				val session = mountBrushing(edited.session(), painted.copy(size = 70f), brush = BrushKind.Smooth).session
+				// Small enough not to reach either lattice's interior vertex.
+				val session = mountBrushing(edited.session(), painted.copy(size = 70f), brush = BrushKind.Relax).session
 				val before = edited.points(session)
 				strokeOver(edited)
 				val asPainted = edited.points(session)
@@ -225,7 +229,7 @@ class BrushStripTest {
 		}
 	}
 
-	/** A changed row runs an inverted Pinch again as the inverted stroke it was. */
+	/** Adjusting a strip row replays an inverted Pinch stroke with inversion preserved. */
 	@Test
 	fun anInvertedPinchStaysInvertedOnTheStrip() {
 		for (edited in EVERY_BRUSHED_OWNERS) {

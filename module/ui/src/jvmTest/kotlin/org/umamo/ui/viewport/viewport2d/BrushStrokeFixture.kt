@@ -6,27 +6,30 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.brush.BrushMesh
 import org.umamo.edit.change.ParameterChange
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.action.controlIsDistinctFromPrimary
+import org.umamo.ui.transform.relaxFollowedShape
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /*
- * What a brush stroke can be made over, for the cases that hold for every kind of owner: meshes, lattices at rest, and
- * posed lattices.  Each kind has two owners in reach of its press, the nearer one less than nine units away and the other
- * twelve.
+ * Shared brush-stroke targets covering meshes, rest lattices, and posed lattices.  Each target places two owners within
+ * reach of its press (one under nine units away, the other twelve) and gives each owner a default form with distinct
+ * proportions so every Relax method produces a distinct effect.
  */
 
-/** The key that inverts a stroke on the platform the case runs on. */
+/** Modifier key that inverts a brush stroke on the current platform. */
 internal val primaryKey: Key = if (controlIsDistinctFromPrimary()) Key.MetaLeft else Key.CtrlLeft
 
-/** How far down the middle row of the lattices is bent. */
+/** Vertical offset applied to the middle row of the test lattices. */
 private const val MIDDLE_ROW_BEND = 3f
 
 /** Meshes, lattices at rest, and posed lattices. */
@@ -35,7 +38,7 @@ internal val EVERY_BRUSHED_OWNERS =
 		BrushedOwners(
 			name = "meshes",
 			press = rigScreenOf(28f, 0f),
-			session = { gizmoEditSession(editing = listOf(RIG_QUAD, RIG_OTHER)) },
+			session = { gizmoEditSession(editing = listOf(RIG_QUAD, RIG_OTHER), model = unevenDefaultsModel()) },
 			points = { session -> rigPositionsOf(session, RIG_QUAD) + rigPositionsOf(session, RIG_OTHER) },
 		),
 		BrushedOwners("lattices at rest", rigScreenOf(48f, -20f), { twoWarpSession(EditorMode.Edit) }, ::twoWarpPointsOf),
@@ -54,6 +57,28 @@ internal class BrushedOwners(
 	val points: (EditorSession) -> List<Float>,
 )
 
+/** Builds [BrushMesh] instances for [captured] with all vertices unlocked. */
+internal fun brushMeshesOf(captured: EditGeometryCapture): List<BrushMesh> =
+	captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) { relaxFollowedShape(captured.model, owner.worldGeometry, captured.stage, textures = null) } }
+
+/** Builds a [ViewportBrushCapture] for [captured] with all vertices unlocked. */
+internal fun brushCaptureOf(captured: EditGeometryCapture): ViewportBrushCapture = ViewportBrushCapture(captured, textures = null) { null }
+
+/** Returns the gizmo rig with non-uniform default forms on the quad and triangle. */
+private fun unevenDefaultsModel(): PuppetModel {
+	val rig = gizmoRigModel()
+	val defaults = mapOf(RIG_QUAD to floatArrayOf(0f, 0f, 30f, 0f, 20f, 20f, 0f, 8f), RIG_OTHER to floatArrayOf(40f, 0f, 45f, 0f, 40f, 20f))
+
+	return rig.copy(
+		drawables =
+			rig.drawables.map { drawable ->
+				val mesh = assertNotNull(drawable.mesh)
+				val default = defaults[drawable.id] ?: return@map drawable
+				drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, mesh.indices, mesh.looseEdges, default))
+			},
+	)
+}
+
 /** A session over the body and the guide warp's lattices, at a pose between keys in Pose mode. */
 private fun twoWarpSession(mode: EditorMode): EditorSession {
 	val targets = listOf(SelectionTarget.Deformer(LATTICE_RIG_GUIDE), SelectionTarget.Deformer(LATTICE_RIG_BODY))
@@ -71,8 +96,8 @@ private fun twoWarpSession(mode: EditorMode): EditorSession {
 }
 
 /**
- * The lattice rig with the body and the guide warp two cells each way and their middle rows bent down, so that each has
- * points away from its corners which are not where their neighbors would put them.
+ * Returns the lattice rig with 2x2 body and guide warps whose middle rows are bent so interior points differ from their
+ * neighbor average.
  */
 private fun bentLatticeModel(): PuppetModel {
 	val rig = latticeRigModel()
@@ -82,22 +107,26 @@ private fun bentLatticeModel(): PuppetModel {
 			rig.deformers.map { deformer ->
 				val warp = (deformer as? Deformer.Warp)?.takeIf { warp -> warp.id == LATTICE_RIG_BODY || warp.id == LATTICE_RIG_GUIDE } ?: return@map deformer
 				val grid = assertNotNull(warp.geometryGrid)
-				val cells = grid.cells.map { cell -> KeyformCell(cell.coordinate, WarpLatticeForm(bentLattice(cell.form.controlPoints))) }
-				warp.copy(rows = 2, columns = 2, geometryGrid = KeyformGrid(grid.axes, cells))
+				val cells = grid.cells.map { cell -> KeyformCell(cell.coordinate, WarpLatticeForm(latticeOver(cell.form.controlPoints, bend = MIDDLE_ROW_BEND))) }
+				val default = WarpLatticeForm(latticeOver(grid.cells.first().form.controlPoints, middleColumn = 0.7f, middleRow = 0.35f))
+				warp.copy(rows = 2, columns = 2, geometryGrid = KeyformGrid(grid.axes, cells), defaultLattice = default)
 			},
 	)
 }
 
-/** The nine points of a two by two lattice over the upright rectangle [corners] spans, its middle row bent down. */
-private fun bentLattice(corners: FloatArray): FloatArray =
+/**
+ * Builds the nine control points of a 2x2 lattice spanning [corners], placing the middle column and row at
+ * [middleColumn] and [middleRow] and offsetting the middle row vertically by [bend].
+ */
+private fun latticeOver(corners: FloatArray, middleColumn: Float = 0.5f, middleRow: Float = 0.5f, bend: Float = 0f): FloatArray =
 	FloatArray(18) { slot ->
 		val column = slot / 2 % 3
 		val row = slot / 2 / 3
 
 		if (slot % 2 == 0) {
-			corners[0] + (corners[2] - corners[0]) * column / 2f
+			corners[0] + (corners[2] - corners[0]) * floatArrayOf(0f, middleColumn, 1f)[column]
 		} else {
-			corners[1] + (corners[5] - corners[1]) * row / 2f + if (row == 1) MIDDLE_ROW_BEND else 0f
+			corners[1] + (corners[5] - corners[1]) * floatArrayOf(0f, middleRow, 1f)[row] + if (row == 1) bend else 0f
 		}
 	}
 

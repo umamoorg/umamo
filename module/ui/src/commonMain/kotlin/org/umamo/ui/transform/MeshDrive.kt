@@ -4,9 +4,6 @@ import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshOperatorKind
-import org.umamo.edit.brush.BrushMesh
-import org.umamo.edit.brush.BrushStroke
-import org.umamo.edit.brush.grabInfluences
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
@@ -267,27 +264,6 @@ internal fun meshDriveJobs(
 		val moved = if (wholeMeshes) entry.coveredIndices else entry.movedIndices
 
 		if (moved.isEmpty()) null else MeshDriveJob(entry.owner, entry.positions, entry.groups, influence, moved, geometry, wholeMeshes, transform.placesNewVertices)
-	}
-
-/**
- * Builds one [MeshDriveJob] per owner affected by a Grab stroke, carrying each point's brush influence.
- *
- * @param BrushStroke              stroke     The Grab stroke.
- * @param List<BrushMesh>          meshes     Candidate meshes captured at pointer press.
- * @param List<OwnerWorldGeometry> geometries World geometry corresponding to [meshes] by index.
- * @return List<MeshDriveJob> Drive jobs for affected owners, or empty if no points move.
- */
-internal fun grabDriveJobs(stroke: BrushStroke, meshes: List<BrushMesh>, geometries: List<OwnerWorldGeometry>): List<MeshDriveJob> =
-	stroke.grabInfluences(meshes).mapIndexedNotNull { ownerIndex, influences ->
-		// Exclude points on the exact boundary of the ring whose falloff weight is zero.
-		val moving = influences.filterValues { influence -> influence.weight > 0f }
-
-		if (moving.isEmpty()) {
-			null
-		} else {
-			val geometry = geometries[ownerIndex]
-			MeshDriveJob(geometry.owner, geometry.world, groups = emptyList(), influence = moving, movedIndices = moving.keys, geometry = geometry)
-		}
 	}
 
 /**

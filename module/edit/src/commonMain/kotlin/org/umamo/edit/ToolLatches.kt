@@ -35,7 +35,7 @@ internal class ToolLatches : SessionToolLatches {
 
 	private val mutableArmedBrush = MutableStateFlow<ArmedBrush?>(null)
 
-	/** The brush armed in a viewport, or null (see [SessionToolLatches.armedBrush]). */
+	/** The brush armed in an area, or null (see [SessionToolLatches.armedBrush]). */
 	override val armedBrush: StateFlow<ArmedBrush?> = mutableArmedBrush.asStateFlow()
 
 	private val mutableZoomRegionArmedArea = MutableStateFlow<String?>(null)
@@ -322,12 +322,11 @@ internal class ToolLatches : SessionToolLatches {
 	 * Arms a brush, replacing any previously armed brush and clearing transient tools (preconditions checked by the
 	 * caller).
 	 *
-	 * @param BrushKind brush  The brush to arm.
-	 * @param String    areaId The arming viewport's area id (only its overlay paints).
+	 * @param ArmedBrush armed The brush and the area it is armed in (only that area's overlay paints).
 	 */
-	fun armBrush(brush: BrushKind, areaId: String) {
+	fun armBrush(armed: ArmedBrush) {
 		clearTransient(clearZoomRegion = true)
-		mutableArmedBrush.value = ArmedBrush(brush, areaId)
+		mutableArmedBrush.value = armed
 	}
 
 	/** Disarms the current brush. */

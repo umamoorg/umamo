@@ -3,6 +3,7 @@ package org.umamo.ui.viewport.uv
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.umamo.edit.EditorSession
+import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.UvCursor
@@ -124,11 +125,6 @@ internal fun handleUvSnapRequest(
 								}
 							}
 						}
-
-						// The cursor moves were handled above; nothing else reaches here.
-						UvSnapKind.CursorToPixels, UvSnapKind.CursorToSelected, UvSnapKind.CursorToGrid -> {
-							display
-						}
 					}
 				// Only the covered vertices are written; untouched ones keep their exact stored values
 				// (see storedUvsWithMoved).
@@ -138,7 +134,7 @@ internal fun handleUvSnapRequest(
 			}
 
 			if (newUvsByDrawable.isNotEmpty()) {
-				session.commitMeshUvs(MeshChange.TransformUvs(movedIndicesByDrawable, MeshOperatorKind.Grab), newUvsByDrawable)
+				session.commitMeshUvs(MeshChange.TransformUvs(movedIndicesByDrawable, ElementEditKind.Grab), newUvsByDrawable)
 			}
 		}
 	}
@@ -297,10 +293,6 @@ internal suspend fun handleUvObjectSnapRequest(
 				// tile composes pixel for pixel instead of resampled.
 				UvSnapKind.SelectionToPixels -> {
 					placement.copy(positionX = round(placement.positionX), positionY = round(placement.positionY))
-				}
-
-				UvSnapKind.CursorToPixels, UvSnapKind.CursorToGrid, UvSnapKind.CursorToSelected -> {
-					placement
 				}
 			}
 

@@ -463,8 +463,8 @@ fun rememberPuppetViewportHost(
 								.fillMaxSize()
 								.pointerHoverIcon(if (panning) grabCursor else restingCursor)
 								.tracksAreaPointer(areaId, areaPointer)
-								.pointerInput(areaId) {
-									areaNavigationLoop(service, areaId, session) { panning = it }
+								.pointerInput(areaId, relationPick) {
+									areaNavigationLoop(service, areaId, session, pickArmed = { relationPick.request != null }) { panning = it }
 								},
 					) {
 						image?.let { rendered ->

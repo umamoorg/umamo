@@ -3,6 +3,7 @@ package org.umamo.edit.transform
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableLayerBinding
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.identityAffine
 import org.umamo.runtime.model.invertAffine
 import org.umamo.runtime.model.layerUvAffineOf
@@ -62,6 +63,14 @@ class UvEditFrame(
 
 		return uvToDisplayX(frameU, displayWidth) to uvToDisplayY(frameV, displayHeight)
 	}
+
+	/**
+	 * Converts an array of stored UV coordinates into display space.
+	 *
+	 * @param FloatArray storedUvs The stored coordinates, interleaved (u, v).
+	 * @return FloatArray Fresh array of interleaved display (x, y) texels.
+	 */
+	fun displayPositions(storedUvs: FloatArray): FloatArray = uvToDisplay(frameFromStored?.let { affine -> applyAffine(storedUvs, affine) } ?: storedUvs, displayWidth, displayHeight)
 
 	/**
 	 * Where a stored coordinate falls on the shown surface in texels measured from its top-left, y down: the way an

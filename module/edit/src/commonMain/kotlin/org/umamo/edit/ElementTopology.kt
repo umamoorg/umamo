@@ -55,8 +55,8 @@ class ElementTopology(
 	val edgeEndpoints: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) { ringEdgeEndpoints(faceCorners, cornersPerFace) + looseEdges }
 
 	/**
-	 * The faces' sides that only one face has, as endpoint pairs, low endpoint first: the outline around the faces and
-	 * around every hole in them.  [looseEdges] are no face's sides, so none of them is here.
+	 * Face edges belonging to exactly one face, as endpoint pairs (low index first), forming outer and hole boundaries.
+	 * Excludes [looseEdges].
 	 */
 	val outlineEdges: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) { singleFaceSides(faceCorners, cornersPerFace) }
 
@@ -228,8 +228,7 @@ class ElementTopology(
 		}
 
 		/**
-		 * The sides of a set of face rings that belong to one face alone, as endpoint pairs, low endpoint first, in
-		 * first-encounter order.
+		 * Returns edges belonging to exactly one face, as endpoint pairs (low index first) in first-encounter order.
 		 *
 		 * @param IntArray faceCorners    The faces' corners, around each face.
 		 * @param Int      cornersPerFace The corners per face.
@@ -262,7 +261,7 @@ class ElementTopology(
 		}
 
 		/**
-		 * Packs a side's two corners into one value that is the same in either direction.
+		 * Packs an edge's two vertex indices into an order-independent key.
 		 *
 		 * @param Int from One corner.
 		 * @param Int to   The other corner.
