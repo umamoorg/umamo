@@ -15,3 +15,18 @@ data class DrawableGeometry(
 	val blendShapes: List<BlendShapeBinding<MeshForm>>,
 	val skin: SkinBinding?,
 )
+
+/**
+ * The drawable's mesh and the data stored by its vertices.
+ *
+ * @return DrawableGeometry? The geometry, or null for a drawable with no mesh.
+ */
+fun Drawable.geometry(): DrawableGeometry? = mesh?.let { ownMesh -> DrawableGeometry(ownMesh, geometryGrid, blendShapes, skin) }
+
+/**
+ * This drawable with [geometry] in place of its own.
+ *
+ * @param DrawableGeometry geometry The new geometry.
+ * @return Drawable The drawable.
+ */
+fun Drawable.withGeometry(geometry: DrawableGeometry): Drawable = copy(mesh = geometry.mesh, geometryGrid = geometry.geometryGrid, blendShapes = geometry.blendShapes, skin = geometry.skin)
