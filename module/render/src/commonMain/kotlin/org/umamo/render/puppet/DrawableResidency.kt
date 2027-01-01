@@ -324,8 +324,7 @@ internal class DrawableResidency(
 			} else {
 				buildDeltaTexels(grid, vertexCount, cellCount, cells)
 			}
-		val deltaTexture =
-			device.createFloatTexture(cellCount + blendLayout.blendColumnCount, vertexCount, TextureFilter.Nearest, texels)
+		val deltaTexture = device.createDeltaTexture(texels, vertexCount, blendLayout.columnCount)
 		val gpuMesh = device.createMesh(MeshSpec(mesh.localPositions, mesh.uvs, mesh.indices, weldAttributes))
 		// 1x1 placeholder overwritten by updateFloatTexture on pose updates.
 		val cpTexture =

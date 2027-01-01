@@ -1,5 +1,8 @@
 package org.umamo.render.puppet
 
+import org.umamo.render.device.GpuTexture
+import org.umamo.render.device.RenderDevice
+import org.umamo.render.device.TextureFilter
 import org.umamo.runtime.eval.cellsByLinearIndex
 import org.umamo.runtime.eval.meshGridDefaultDeltas
 import org.umamo.runtime.keyform.cellCount
@@ -23,8 +26,8 @@ internal fun keyformCellCount(grid: KeyformGrid<MeshDeltaForm>?): Int = maxOf(1,
  * column = cell linear index, RG = Δx, Δy) for the vertex shader to fetch per active corner.
  *
  * @param KeyformGrid? grid        The mesh's keyform grid, or null for an unkeyed rest column.
- * @param Int          vertexCount The mesh's vertex count (the texture height).
- * @param Int          cellCount   The grid's linear cell extent from [keyformCellCount] (the width).
+ * @param Int          vertexCount The mesh's vertex count.
+ * @param Int          cellCount   The grid's linear cell extent from [keyformCellCount], the columns per vertex.
  * @param Map          cells       The grid's cells by linear index, reusable when already computed.
  * @return FloatArray The texels, row-major, length `vertexCount * cellCount * 2`.
  */
@@ -55,6 +58,31 @@ internal fun buildDeltaTexels(
 }
 
 /**
+ * Uploads a mesh's delta texels: one texture row per vertex while the device can hold that many, and otherwise wider
+ * rows that the vertices run on through.  The deform shader finds a texel from its position in [texels] and the
+ * texture's width, so both forms read the same.
+ *
+ * @param FloatArray texels      The texels, [columnCount] per vertex, vertex after vertex.
+ * @param Int        vertexCount The mesh's vertex count.
+ * @param Int        columnCount The columns per vertex.
+ * @return GpuTexture The texture.
+ */
+internal fun RenderDevice.createDeltaTexture(texels: FloatArray, vertexCount: Int, columnCount: Int): GpuTexture {
+	val maxEdge = maxTextureSize()
+
+	if (vertexCount <= maxEdge) {
+		return createFloatTexture(columnCount, vertexCount, TextureFilter.Nearest, texels)
+	}
+
+	val texelCount = vertexCount.toLong() * columnCount
+	val width = ((texelCount + maxEdge - 1) / maxEdge).toInt()
+	val height = ((texelCount + width - 1) / width).toInt()
+
+	// The last row is filled up with texels no vertex reads.
+	return createFloatTexture(width, height, TextureFilter.Nearest, texels.copyOf(width * height * 2))
+}
+
+/**
  * Maps a drawable's non-neutral blend-shape delta forms to texture columns appended after the
  * grid's [cellCount] columns, in (binding order, key order).
  *
@@ -66,6 +94,9 @@ internal class BlendColumnLayout(
 	val blendColumnCount: Int,
 	private val columnByKey: Map<Long, Int>,
 ) {
+	/** Columns per vertex: the grid's and the blend shapes' together. */
+	val columnCount: Int get() = cellCount + blendColumnCount
+
 	/**
 	 * The texture column of one binding's key form, or null when that key holds no form (neutral).
 	 *
@@ -119,7 +150,7 @@ internal fun blendColumnLayout(drawable: Drawable, cellCount: Int): BlendColumnL
  * @param KeyformGrid       grid         The mesh's keyform grid.
  * @param Drawable          drawable     The drawable (blend forms and reference resolution).
  * @param Function          defaultValue Default value per parameter id (the reference pose).
- * @param Int               vertexCount  The mesh's vertex count (the texture height).
+ * @param Int               vertexCount  The mesh's vertex count.
  * @param BlendColumnLayout layout       The column assignment from [blendColumnLayout].
  * @param Map               cells        The grid's cells by linear index, reusable when already computed.
  * @return FloatArray The texels, row-major, length `vertexCount * (cellCount + blendColumnCount) * 2`.
@@ -132,7 +163,7 @@ internal fun buildDeltaTexelsWithBlend(
 	layout: BlendColumnLayout,
 	cells: Map<Int, KeyformCell<MeshDeltaForm>> = if (grid != null) cellsByLinearIndex(grid) else emptyMap(),
 ): FloatArray {
-	val width = layout.cellCount + layout.blendColumnCount
+	val width = layout.columnCount
 	val texels = FloatArray(vertexCount * width * 2)
 	val reference = meshGridDefaultDeltas(drawable, defaultValue)
 

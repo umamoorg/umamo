@@ -24,6 +24,7 @@ public data class WorldToNdc(val scaleX: Float, val scaleY: Float, val offsetX: 
  * @property Int        blendCount   Active blend-shape corners, 0..MAX_BLEND_CORNERS.
  * @property IntArray   blendCell    Each active blend-shape corner's delta column index; length MAX_BLEND_CORNERS.
  * @property FloatArray blendWeight  Each active blend-shape corner's weight; length MAX_BLEND_CORNERS.
+ * @property Int        deltaColumns Columns per vertex in the delta texture, grid cells and blend-shape columns together.
  * @property Int        parentType   0 = direct, 1 = rotation, 2 = warp.
  * @property FloatArray rotation     Rotation affine (c12, c13, c14, c15, ox, oy); read when parentType == 1.
  * @property Int        warpColumns  Warp lattice columns; read when parentType == 2.
@@ -40,6 +41,7 @@ public class DeformUniforms {
 	var blendCount: Int = 0
 	val blendCell: IntArray = IntArray(MAX_BLEND_CORNERS)
 	val blendWeight: FloatArray = FloatArray(MAX_BLEND_CORNERS)
+	var deltaColumns: Int = 1
 	var parentType: Int = 0
 	val rotation: FloatArray = FloatArray(6)
 	var warpColumns: Int = 0
