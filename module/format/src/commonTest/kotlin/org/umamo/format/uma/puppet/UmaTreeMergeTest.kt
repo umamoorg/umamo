@@ -125,4 +125,30 @@ class UmaTreeMergeTest {
 		val tree = Uma.read(Uma.write(saved.withPuppet(edited))).liveContent(UmaEntryKind.Puppet)!!
 		assertEquals(JsonArray(listOf(JsonPrimitive("Body"), JsonPrimitive("Head"))), elementOf(tree, "drawables", "id", "Eye")!!["maskedBy"])
 	}
+
+	/**
+	 * An unknown key on a modifier follows the modifier's id through a reorder and leaves when it is removed, and the
+	 * settings are the new content's alone.
+	 */
+	@Test
+	fun aModifiersUnknownKeyFollowsItsId() {
+		fun modifier(id: String, vararg settings: Pair<String, JsonPrimitive>): UmaModifier = UmaModifier(id, "a.b", id, settings = mapOf(*settings))
+
+		fun withModifiers(vararg modifiers: UmaModifier): UmaPuppet = UmaPuppet(parts = listOf(UmaPart("P", "P", modifiers = modifiers.toList())))
+		val saved = UmaModel.create(TEST_WRITER).withPuppet(withModifiers(modifier("a", "old" to JsonPrimitive(1)), modifier("b"), modifier("c")))
+		val planted =
+			withArray(saved.liveContent(UmaEntryKind.Puppet)!!, "parts") { _, part ->
+				withArray(part, "modifiers") { _, entry -> withKey(entry, "futureModifier", plantedValue((entry["id"] as JsonPrimitive).content)) }
+			}
+
+		val document = Uma.read(Uma.write(saved.withLiveContent(UmaEntryKind.Puppet, planted)))
+		val tree = Uma.read(Uma.write(document.withPuppet(withModifiers(modifier("c"), modifier("new"), modifier("a", "levels" to JsonPrimitive(2)))))).liveContent(UmaEntryKind.Puppet)!!
+		val written = ((tree["parts"] as JsonArray).single() as JsonObject)["modifiers"] as JsonArray
+
+		assertEquals(
+			listOf("c" to plantedValue("c"), "new" to null, "a" to plantedValue("a")),
+			written.map { entry -> ((entry as JsonObject)["id"] as JsonPrimitive).content to entry["futureModifier"] },
+		)
+		assertEquals(JsonObject(mapOf("levels" to JsonPrimitive(2))), (written.last() as JsonObject)["settings"])
+	}
 }

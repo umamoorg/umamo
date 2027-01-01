@@ -9,11 +9,14 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.KeyCopy
 import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.keyLandingsFor
+import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.vertexCopyFrom
 import org.umamo.edit.clipboard.withKeysPasted
 import org.umamo.interop.diffPuppetModels
+import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.Glue
@@ -28,6 +31,11 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ModifierValue
+import org.umamo.runtime.modifier.ObjectModifier
+import org.umamo.runtime.modifier.modifiersByOwner
 import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.transform.StructureTestRig
 import kotlin.test.Test
@@ -207,5 +215,25 @@ class ClipboardFileTest {
 			)) {
 				assertFailsWith<UnreadableCopyException>("${index.kind}") { contentIn(ClipboardContent.InFile(index)) { error("read") } }
 			}
+		}
+
+	/** Modifiers of a kind and with a setting of a type this version does not have go to another editor whole. */
+	@Test
+	fun copiedObjectsKeepTheirModifiers() =
+		runTest {
+			val settings = mapOf("levels" to ModifierValue.Number(3.0), "color" to ModifierValue.Unknown("[1,0.5,0]"))
+			val stack = listOf(ObjectModifier(ModifierId("a"), ModifierKindId("unknown.kind"), "A", isInExport = false, settings = settings), ObjectModifier(ModifierId("b"), ModifierKindId("test.kind"), "B"))
+			val modified =
+				puppet.copy(
+					parts = puppet.parts.map { part -> part.copy(modifiers = stack) },
+					deformers = puppet.deformers.map { deformer -> if (deformer is Deformer.Rotation) deformer.copy(modifiers = stack) else deformer },
+					drawables = puppet.drawables.map { drawable -> drawable.copy(modifiers = stack) },
+				)
+			val copied = assertNotNull(modified.objectCopyOf(listOf(SelectionTarget.Part(rig.partId), rig.deformer(rig.spin))))
+
+			val read = assertIs<ClipboardContent.Objects>(throughTheFiles(ClipboardContent.Objects(copied, DocumentKey(), SourceArtRasters { null }))).objects
+
+			assertTrue(copied.model.modifiersByOwner().size > 2, "the copy holds a part, a bone, and drawables with modifiers")
+			assertEquals(copied.model.modifiersByOwner(), read.model.modifiersByOwner())
 		}
 }

@@ -1,6 +1,7 @@
 package org.umamo.format.uma.puppet
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /*
  * The puppet entry's JSON schema (docs/format/UMA.md §4).  Optional properties default to null so
@@ -119,17 +120,18 @@ public data class UmaOrgRef(
 /**
  * UMA §4.4: one part of the organizational tree.
  *
- * @property String            id           The part id.
- * @property String            name         The display name.
- * @property List<UmaOrgRef>?  children     The ordered children, absent when none.
- * @property Boolean?          isVisible    Absent when visible.
- * @property Boolean?          isSketch     Absent when not a guide-image part.
- * @property Boolean?          isSelectable Absent when selectable.
- * @property UmaGroupMode?     groupMode    Absent for pass-through.
- * @property Int?              drawOrder    Absent at the neutral 500.
- * @property UmaPartComposite? composite    Absent when every composite setting is at its default.
- * @property Map?              channels     UMA §4.12: the keyed channels, absent when none.
- * @property List?             blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
+ * @property String             id           The part id.
+ * @property String             name         The display name.
+ * @property List<UmaOrgRef>?   children     The ordered children, absent when none.
+ * @property Boolean?           isVisible    Absent when visible.
+ * @property Boolean?           isSketch     Absent when not a guide-image part.
+ * @property Boolean?           isSelectable Absent when selectable.
+ * @property UmaGroupMode?      groupMode    Absent for pass-through.
+ * @property Int?               drawOrder    Absent at the neutral 500.
+ * @property UmaPartComposite?  composite    Absent when every composite setting is at its default.
+ * @property Map?               channels     UMA §4.12: the keyed channels, absent when none.
+ * @property List?              blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
+ * @property List<UmaModifier>? modifiers    UMA §4.16: the modifiers in the order they apply, absent when none.
  */
 @Serializable
 public data class UmaPart(
@@ -144,6 +146,7 @@ public data class UmaPart(
 	val composite: UmaPartComposite? = null,
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaPartBlendShape>? = null,
+	val modifiers: List<UmaModifier>? = null,
 )
 
 /**
@@ -198,6 +201,7 @@ public data class UmaPartComposite(
  * @property Map?               channels        UMA §4.12: the keyed channels, absent when none.
  * @property List?              blendShapes     UMA §4.13: the blend-shape bindings, absent when none.
  * @property UmaDefaultLattice? defaultLattice  The lattice a warp goes back to, absent for the one it has at the default pose.
+ * @property List<UmaModifier>? modifiers       UMA §4.16: the modifiers in the order they apply, absent when none.
  */
 @Serializable
 public data class UmaDeformer(
@@ -224,6 +228,7 @@ public data class UmaDeformer(
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaDeformerBlendShape>? = null,
 	val defaultLattice: UmaDefaultLattice? = null,
+	val modifiers: List<UmaModifier>? = null,
 )
 
 /**
@@ -266,6 +271,7 @@ public data class UmaBoneEnvelope(
  * @property Map?               channels       UMA §4.12: the keyed channels, absent when none.
  * @property List?              blendShapes    UMA §4.13: the blend-shape bindings, absent when none.
  * @property UmaSkin?           skin           UMA §4.15: the bone weights, absent when the parent alone moves it.
+ * @property List<UmaModifier>? modifiers      UMA §4.16: the modifiers in the order they apply, absent when none.
  */
 @Serializable
 public data class UmaDrawable(
@@ -291,4 +297,25 @@ public data class UmaDrawable(
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaMeshBlendShape>? = null,
 	val skin: UmaSkin? = null,
+	val modifiers: List<UmaModifier>? = null,
+)
+
+/**
+ * UMA §4.16: one modifier of a part, a deformer, or a drawable.
+ *
+ * @property String   id       The modifier's id, unique within its object.
+ * @property String   type     The id of its kind, which a reader need not know.
+ * @property String   name     The display name.
+ * @property Boolean? viewport Absent when the viewport shows its result.
+ * @property Boolean? export   Absent when a model export writes its result.
+ * @property Map?     settings The settings by name, each any JSON value but an accessor (§4.9); absent when none is stored.
+ */
+@Serializable
+public data class UmaModifier(
+	val id: String,
+	val type: String,
+	val name: String,
+	val viewport: Boolean? = null,
+	val export: Boolean? = null,
+	val settings: Map<String, JsonElement>? = null,
 )

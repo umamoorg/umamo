@@ -2,8 +2,10 @@ package org.umamo.interop.uma
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.floatOrNull
 import org.umamo.format.uma.puppet.UmaAxis
 import org.umamo.format.uma.puppet.UmaBlendLimit
@@ -18,6 +20,7 @@ import org.umamo.format.uma.puppet.UmaGlue
 import org.umamo.format.uma.puppet.UmaMesh
 import org.umamo.format.uma.puppet.UmaMeshBlendShape
 import org.umamo.format.uma.puppet.UmaMeshGrid
+import org.umamo.format.uma.puppet.UmaModifier
 import org.umamo.format.uma.puppet.UmaOrgRef
 import org.umamo.format.uma.puppet.UmaParameter
 import org.umamo.format.uma.puppet.UmaParameterNode
@@ -77,6 +80,10 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.latticeDepthOf
 import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.withDerivedRenderRoot
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ModifierValue
+import org.umamo.runtime.modifier.ObjectModifier
 
 /**
  * Builds a [PuppetModel] from the UMA puppet entry (docs/format/UMA.md §4), applying defaults and
@@ -192,6 +199,7 @@ object UmaPuppetImport {
 			composite = compositeOf(record.composite ?: UmaPartComposite()),
 			channelGrids = channelsOf(record.channels),
 			blendShapes = record.blendShapes.orEmpty().map(::partBlendShapeOf),
+			modifiers = record.modifiers.orEmpty().map(::modifierOf),
 		)
 
 	/**
@@ -242,6 +250,7 @@ object UmaPuppetImport {
 					isSelectable = record.isSelectable ?: true,
 					isVisible = record.isVisible ?: true,
 					isEnabled = record.isEnabled ?: true,
+					modifiers = record.modifiers.orEmpty().map(::modifierOf),
 				)
 			}
 
@@ -265,6 +274,7 @@ object UmaPuppetImport {
 					isSelectable = record.isSelectable ?: true,
 					isVisible = record.isVisible ?: true,
 					isEnabled = record.isEnabled ?: true,
+					modifiers = record.modifiers.orEmpty().map(::modifierOf),
 				)
 			}
 		}
@@ -300,7 +310,50 @@ object UmaPuppetImport {
 			atlasTileId = record.atlasTile?.let(::AtlasTileId),
 			blendShapes = record.blendShapes.orEmpty().map(::meshBlendShapeOf),
 			skin = record.skin?.let(::skinOf),
+			modifiers = record.modifiers.orEmpty().map(::modifierOf),
 		)
+
+	/**
+	 * UMA §4.16: one modifier.
+	 *
+	 * @param UmaModifier record The record.
+	 * @return ObjectModifier The modifier.
+	 */
+	private fun modifierOf(record: UmaModifier): ObjectModifier =
+		ObjectModifier(
+			id = ModifierId(record.id),
+			kindId = ModifierKindId(record.type),
+			name = record.name,
+			isInViewport = record.viewport ?: true,
+			isInExport = record.export ?: true,
+			settings =
+				buildMap {
+					for ((settingName, value) in record.settings.orEmpty()) {
+						settingValueOf(value)?.let { stored -> put(settingName, stored) }
+					}
+				},
+		)
+
+	/**
+	 * UMA §4.16: one setting's value.  A list or an object is kept as its text, since no setting here has such a type.
+	 *
+	 * @param JsonElement value The JSON value.
+	 * @return ModifierValue? The value, or null for a JSON null, which stands for a missing setting.
+	 */
+	private fun settingValueOf(value: JsonElement): ModifierValue? {
+		if (value is JsonNull) {
+			return null
+		}
+
+		val primitive = value as? JsonPrimitive ?: return ModifierValue.Unknown(value.toString())
+
+		if (primitive.isString) {
+			return ModifierValue.Text(primitive.content)
+		}
+
+		return primitive.booleanOrNull?.let { isOn -> ModifierValue.Toggle(isOn) }
+			?: ModifierValue.Number(checkNotNull(primitive.doubleOrNull) { "the codec checked a setting holds a JSON value" })
+	}
 
 	/**
 	 * UMA §4.15: a drawable's skin.

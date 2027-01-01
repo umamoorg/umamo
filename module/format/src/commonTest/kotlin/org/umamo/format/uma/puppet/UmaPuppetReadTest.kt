@@ -1,5 +1,7 @@
 package org.umamo.format.uma.puppet
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import org.umamo.format.uma.TEST_WRITER
 import org.umamo.format.uma.TestEntry
@@ -105,6 +107,74 @@ class UmaPuppetReadTest {
 
 		for ((valueIndex, value) in values.withIndex()) {
 			assertEquals(value.toRawBits(), decoded[valueIndex].default.toRawBits(), "$value survives bit for bit")
+		}
+	}
+
+	/**
+	 * A puppet of one part that holds the modifiers in [modifiersJson].
+	 *
+	 * @param String modifiersJson The `modifiers` value's JSON text.
+	 * @return String The puppet entry's JSON text.
+	 */
+	private fun partWith(modifiersJson: String): String = """{ "parts": [ { "id": "P", "name": "P", "modifiers": $modifiersJson } ] }"""
+
+	/** A modifier needs its id, type, and name, and its known keys hold their own types (UMA §4.16). */
+	@Test
+	fun aBrokenModifierIsMalformed() {
+		assertMalformed(partWith("""[ { "type": "a.b", "name": "M" } ]"""), "no id")
+		assertMalformed(partWith("""[ { "id": "m", "name": "M" } ]"""), "no type")
+		assertMalformed(partWith("""[ { "id": "m", "type": "a.b" } ]"""), "no name")
+		assertMalformed(partWith("""[ { "id": "m", "type": "a.b", "name": "M", "export": "no" } ]"""), "a switch that is no boolean")
+		assertMalformed(partWith("""[ { "id": "m", "type": "a.b", "name": "M", "settings": [ 2 ] } ]"""), "settings that are no object")
+		assertMalformed(partWith("""{ "id": "m", "type": "a.b", "name": "M" }"""), "a list that is no array")
+		val repeated = assertMalformed(partWith("""[ { "id": "m", "type": "a.b", "name": "M" }, { "id": "m", "type": "c.d", "name": "N" } ]"""), "a repeated id")
+		assertTrue(repeated.contains("parts[0].modifiers[1]"), "the failure names the repeat: $repeated")
+
+		for (value in listOf("1e999", "word", "[ { \"points\": [ 0, -1e999 ] } ]")) {
+			val detail = assertMalformed(partWith("""[ { "id": "m", "type": "a.b", "name": "M", "settings": { "curve": $value } } ]"""), "a setting of $value")
+			assertTrue(detail.contains("parts[P].modifiers[m].settings.curve"), "the failure names the setting: $detail")
+		}
+	}
+
+	/** An unknown type is no failure, a modifier's id is its object's alone, and a setting holds any JSON value. */
+	@Test
+	fun modifiersOfAnyTypeAreRead() {
+		val modifier = """{ "id": "m", "type": "a plugin/kind", "name": "M", "viewport": false, "settings": { "color": [ 1, 0 ], "levels": 2 } }"""
+		val puppet = Uma.read(fileWithPuppet("""{ "parts": [ { "id": "P", "name": "P", "modifiers": [ $modifier ] } ], "drawables": [ { "id": "D", "name": "D", "modifiers": [ $modifier ] } ] }""")).puppet!!
+		val expected = listOf(UmaModifier("m", "a plugin/kind", "M", viewport = false, settings = mapOf("color" to JsonArray(listOf(JsonPrimitive(1), JsonPrimitive(0))), "levels" to JsonPrimitive(2))))
+
+		assertEquals(expected, puppet.parts!!.single().modifiers)
+		assertEquals(expected, puppet.drawables!!.single().modifiers)
+	}
+
+	/** A setting holds no accessor at any depth, on a read or a save, and on every kind of object (UMA §4.16). */
+	@Test
+	fun anAccessorInASettingIsRefused() {
+		// An empty run, so that the accessor itself breaks no rule of UMA §4.9.
+		val accessor = """{ "buffer": "model/buffers.bin", "byteOffset": 0, "byteLength": 0, "count": 0, "componentType": "float32" }"""
+
+		for (value in listOf(accessor, """[ { "points": $accessor } ]""")) {
+			val modifiers = """[ { "id": "m", "type": "a.b", "name": "M", "settings": { "curve": $value } } ]"""
+			val owners =
+				mapOf(
+					"parts[O]" to """{ "parts": [ { "id": "O", "name": "O", "modifiers": $modifiers } ] }""",
+					"deformers[O]" to """{ "deformers": [ { "id": "O", "kind": "rotation", "name": "O", "baseAngle": 0, "length": 1, "modifiers": $modifiers } ] }""",
+					"drawables[O]" to """{ "drawables": [ { "id": "O", "name": "O", "modifiers": $modifiers } ] }""",
+				)
+
+			for ((owner, puppetJson) in owners) {
+				val file =
+					umaArchiveOf(
+						manifestJson(listOf(recordJson("model/puppet.json", "puppet", required = true))),
+						listOf(TestEntry("model/puppet.json", puppetJson.encodeToByteArray()), TestEntry("model/buffers.bin", ByteArray(4))),
+					)
+				val failure = assertIs<UmaReadFailure.MalformedEntry>(assertFailsWith<UmaFormatException>(owner) { Uma.read(file) }.failure)
+
+				assertTrue(failure.detail.contains("$owner.modifiers[m].settings.curve"), "the failure names the setting: ${failure.detail}")
+			}
+
+			val written = UmaPuppet(parts = listOf(UmaPart("O", "O", modifiers = listOf(UmaModifier("m", "a.b", "M", settings = mapOf("curve" to Json.parseToJsonElement(value)))))))
+			assertFailsWith<UmaWriteException> { UmaModel.create(TEST_WRITER).withPuppet(written) }
 		}
 	}
 }

@@ -1,5 +1,6 @@
 package org.umamo.runtime.modifier
 
+import org.umamo.runtime.model.PuppetModel
 import kotlin.jvm.JvmInline
 
 /** One modifier on an object, unique within that object's list alone. */
@@ -44,6 +45,14 @@ sealed interface ModifierValue {
 	 * @property String value The text.
 	 */
 	data class Text(val value: String) : ModifierValue
+
+	/**
+	 * A value of a type this version does not have, which a later version may have written.  A modifier kind reads it as
+	 * missing.
+	 *
+	 * @property String stored The value as the text its file holds.
+	 */
+	data class Unknown(val stored: String) : ModifierValue
 }
 
 /**
@@ -80,3 +89,30 @@ data class ObjectModifier(
 			ModifierUse.Export -> isInExport
 		}
 }
+
+/**
+ * Every object that has modifiers, with its list: the parts, then the deformers, then the drawables, each in the
+ * model's order.
+ *
+ * @return Map<ModifierOwner, List<ObjectModifier>> The lists, none of them empty.
+ */
+fun PuppetModel.modifiersByOwner(): Map<ModifierOwner, List<ObjectModifier>> =
+	buildMap {
+		for (part in parts) {
+			if (part.modifiers.isNotEmpty()) {
+				put(ModifierOwner.Part(part.id), part.modifiers)
+			}
+		}
+
+		for (deformer in deformers) {
+			if (deformer.modifiers.isNotEmpty()) {
+				put(ModifierOwner.Deformer(deformer.id), deformer.modifiers)
+			}
+		}
+
+		for (drawable in drawables) {
+			if (drawable.modifiers.isNotEmpty()) {
+				put(ModifierOwner.Drawable(drawable.id), drawable.modifiers)
+			}
+		}
+	}

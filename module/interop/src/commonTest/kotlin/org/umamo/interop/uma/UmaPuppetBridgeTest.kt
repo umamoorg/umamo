@@ -1,5 +1,8 @@
 package org.umamo.interop.uma
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import org.umamo.format.uma.Uma
 import org.umamo.format.uma.UmaModel
 import org.umamo.format.uma.UmaWriteException
@@ -7,6 +10,7 @@ import org.umamo.format.uma.UmaWriterInfo
 import org.umamo.format.uma.puppet.UmaDeformer
 import org.umamo.format.uma.puppet.UmaDeformerKind
 import org.umamo.format.uma.puppet.UmaDrawable
+import org.umamo.format.uma.puppet.UmaModifier
 import org.umamo.format.uma.puppet.UmaParameter
 import org.umamo.format.uma.puppet.UmaPart
 import org.umamo.format.uma.puppet.UmaPuppet
@@ -35,6 +39,10 @@ import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.deriveRenderRoot
 import org.umamo.runtime.model.withDerivedRenderRoot
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ModifierValue
+import org.umamo.runtime.modifier.ObjectModifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -266,5 +274,103 @@ class UmaPuppetBridgeTest {
 		val withEndlessEnvelope = fullModel(RuntimeTarget.NoTarget).let { base -> base.copy(deformers = base.deformers.map { deformer -> if (deformer is Deformer.Rotation) deformer.copy(envelope = endless) else deformer }) }
 		val envelopeFailure = assertFailsWith<UmaWriteException> { UmaPuppetExport.puppetOf(withEndlessEnvelope) }
 		assertTrue(envelopeFailure.message.orEmpty().contains("deformers[R1].envelope.falloff"), "the failure names the value: ${envelopeFailure.message}")
+	}
+
+	/**
+	 * A model with a part, a warp, a bone, and a drawable, each holding what [modifiersOf] gives for its name.
+	 *
+	 * @param Function modifiersOf The modifiers by the object's name.
+	 * @return PuppetModel The model.
+	 */
+	private fun modifiedModel(modifiersOf: (String) -> List<ObjectModifier>): PuppetModel =
+		PuppetModel(
+			parameters = emptyList(),
+			parts = listOf(Part(PartId("Part"), "Part", emptyList(), modifiers = modifiersOf("Part"))),
+			deformers =
+				listOf(
+					Deformer.Warp(DeformerId("Warp"), "Warp", null, null, 2, 2, true, null, modifiers = modifiersOf("Warp")),
+					Deformer.Rotation(DeformerId("Bone"), "Bone", null, null, 0f, null, modifiers = modifiersOf("Bone")),
+				),
+			drawables = listOf(Drawable(DrawableId("Drawable"), "Drawable", null, BlendMode.Normal, emptyList(), null, null, modifiers = modifiersOf("Drawable"))),
+			rootChildren = emptyList(),
+			rootPartId = null,
+		).withDerivedRenderRoot()
+
+	/**
+	 * A modifier of a kind nothing registers.
+	 *
+	 * @param Pair settings The settings.
+	 * @return ObjectModifier The modifier.
+	 */
+	private fun modifier(vararg settings: Pair<String, ModifierValue>): ObjectModifier = ObjectModifier(ModifierId("modifier"), ModifierKindId("unknown.kind"), "Modifier", settings = mapOf(*settings))
+
+	/** Every kind of object keeps its own list, in order, with every type of setting and both switches. */
+	@Test
+	fun modifiersRoundTripOnEveryKindOfObject() {
+		val settings =
+			mapOf(
+				"levels" to ModifierValue.Number(2.0),
+				"fraction" to ModifierValue.Number(0.1),
+				"negativeZero" to ModifierValue.Number(-0.0),
+				"huge" to ModifierValue.Number(1.5e300),
+				"pastExactWhole" to ModifierValue.Number(9007199254740994.0),
+				"isSmooth" to ModifierValue.Toggle(true),
+				"isSharp" to ModifierValue.Toggle(false),
+				"option" to ModifierValue.Text("half"),
+				"digits" to ModifierValue.Text("2"),
+				"word" to ModifierValue.Text("true"),
+				"" to ModifierValue.Text(" 口を\n\"開く\" "),
+				"color" to ModifierValue.Unknown("[1,0.5,0]"),
+				"curve" to ModifierValue.Unknown("""{"points":[[0,0],[1,null]],"name":"ease"}"""),
+			)
+		val model =
+			modifiedModel { owner ->
+				listOf(
+					ObjectModifier(ModifierId("second"), ModifierKindId("unknown.kind"), "$owner B", isInViewport = false, settings = settings),
+					ObjectModifier(ModifierId("first"), ModifierKindId("umamo.subdivide"), "$owner A", isInExport = false),
+				)
+			}
+
+		val differences = puppetStructureDifferences(model, roundTrip(model))
+
+		assertTrue(differences.isEmpty(), "${differences.take(20)}")
+		assertEquals(4, puppetStructureDifferences(model, modifiedModel { emptyList() }).size, "and the comparer sees each of the four lists")
+	}
+
+	/** Only what is away from its default is written, and settings in name order, whatever order they were changed in. */
+	@Test
+	fun aModifierWritesItsDeviationsAlone() {
+		val levels = "levels" to ModifierValue.Number(2.0)
+		val amount = "amount" to ModifierValue.Number(0.5)
+
+		assertEquals(listOf(UmaModifier("modifier", "unknown.kind", "Modifier")), UmaPuppetExport.puppetOf(modifiedModel { listOf(modifier()) }).parts?.single()?.modifiers)
+
+		for (ordered in listOf(modifier(levels, amount), modifier(amount, levels))) {
+			val written = UmaPuppetExport.puppetOf(modifiedModel { listOf(ordered) }).drawables?.single()?.modifiers?.single()?.settings
+
+			assertEquals(listOf("amount" to JsonPrimitive(0.5), "levels" to JsonPrimitive(2)), written?.toList())
+		}
+	}
+
+	/** A null stands for a missing setting, and what the model has no type for is kept as its text (UMA §4.16). */
+	@Test
+	fun aSettingWithNoTypeHereIsKeptAndANullIsMissing() {
+		val list = JsonArray(listOf(JsonPrimitive(1), JsonPrimitive("two")))
+		val record = UmaPart("Part", "Part", modifiers = listOf(UmaModifier("modifier", "unknown.kind", "Modifier", settings = mapOf("gone" to JsonNull, "list" to list))))
+
+		val read = UmaPuppetImport.modelOf(UmaPuppet(parts = listOf(record)))
+
+		assertEquals(listOf(modifier("list" to ModifierValue.Unknown("""[1,"two"]"""))), read.parts.single().modifiers)
+		assertEquals(mapOf("list" to list), UmaPuppetExport.puppetOf(read).parts?.single()?.modifiers?.single()?.settings)
+	}
+
+	/** A setting that is no number JSON can hold refuses the save and names where it sits. */
+	@Test
+	fun aNonFiniteSettingRefusesTheSaveByPath() {
+		for (number in listOf(Double.NaN, Double.NEGATIVE_INFINITY)) {
+			val failure = assertFailsWith<UmaWriteException> { UmaPuppetExport.puppetOf(modifiedModel { owner -> if (owner == "Bone") listOf(modifier("levels" to ModifierValue.Number(number))) else emptyList() }) }
+
+			assertTrue(failure.message.orEmpty().contains("deformers[Bone].modifiers[modifier].settings.levels"), "the failure names the value: ${failure.message}")
+		}
 	}
 }

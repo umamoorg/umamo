@@ -20,7 +20,7 @@ class ModifierSettingTest {
 	private fun <TValue : Any> read(setting: ModifierSetting<TValue>, stored: ModifierValue): TValue = setting.readFrom(mapOf(setting.name to stored))
 
 	/** One stored value of each type. */
-	private val oneOfEach = listOf(ModifierValue.Number(1.0), ModifierValue.Toggle(false), ModifierValue.Text("z"))
+	private val oneOfEach = listOf(ModifierValue.Number(1.0), ModifierValue.Toggle(false), ModifierValue.Text("z"), ModifierValue.Unknown("[1]"))
 
 	@Test
 	fun aStoredValueIsRead() {

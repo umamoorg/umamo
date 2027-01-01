@@ -1194,6 +1194,7 @@ class EditorSession private constructor(
 			autoNormalize = settings.autoNormalize.value,
 			vertexGroups = settings.vertexGroups.value,
 			controllerSlots = settings.controllerSlots.value,
+			activeModifiers = settings.activeModifiers.value,
 		)
 
 	/**

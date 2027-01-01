@@ -13,6 +13,9 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.firstEditableDrawableInPanelOrder
 import org.umamo.runtime.model.meshOf
 import org.umamo.runtime.model.visibleDeformerIds
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierOwner
+import org.umamo.runtime.modifier.modifiersByOwner
 
 /**
  * Session-level view state persisted alongside a document so it reopens where the rigger left off
@@ -36,6 +39,7 @@ import org.umamo.runtime.model.visibleDeformerIds
  * @property Boolean                            autoNormalize        Whether weight edits keep a vertex's bone weights summing to 1.
  * @property Map<DrawableId, VertexGroupState>  vertexGroups         Active and locked vertex groups remembered per drawable.
  * @property Map<ParameterId, Int>              controllerSlots      Controller slot (1 to [CONTROLLER_SLOT_COUNT]) assigned per parameter.
+ * @property Map<ModifierOwner, ModifierId>     activeModifiers      Modifier last made active per object.
  */
 data class SessionViewState(
 	val selection: Selection = Selection(),
@@ -54,6 +58,7 @@ data class SessionViewState(
 	val autoNormalize: Boolean = true,
 	val vertexGroups: Map<DrawableId, VertexGroupState> = emptyMap(),
 	val controllerSlots: Map<ParameterId, Int> = emptyMap(),
+	val activeModifiers: Map<ModifierOwner, ModifierId> = emptyMap(),
 )
 
 /**
@@ -76,6 +81,7 @@ internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 			}
 		}
 	val parameterIds = model.parameters.mapTo(HashSet()) { parameter -> parameter.id }
+	val modifiersByOwner = model.modifiersByOwner()
 	val targetedParameters = parameterSelection.ids.filterTo(LinkedHashSet()) { parameterId -> parameterId in parameterIds }
 
 	return copy(
@@ -88,6 +94,7 @@ internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 		parameterControls = parameterControls.filterKeys { parameterId -> parameterId in parameterIds },
 		vertexGroups = vertexGroupsFittedTo(model),
 		controllerSlots = controllerSlots.filter { (parameterId, slot) -> parameterId in parameterIds && slot in 1..CONTROLLER_SLOT_COUNT },
+		activeModifiers = activeModifiers.filter { (owner, modifierId) -> modifiersByOwner[owner].orEmpty().any { modifier -> modifier.id == modifierId } },
 	)
 }
 

@@ -19,7 +19,7 @@ import org.umamo.runtime.model.valuesFor
 
 /*
  * Structural comparer shared by the UMA round-trip tests.  Compares all puppet entry fields
- * (structure, meshes, keyform grids, channel tracks, blend shapes, glue, skins) and the derived
+ * (structure, meshes, keyform grids, channel tracks, blend shapes, glue, skins, modifiers) and the derived
  * render root, checking floats bit-for-bit.
  */
 
@@ -310,6 +310,7 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 			color("$path.composite.screenColor", leftComposite.screenColor, rightComposite.screenColor)
 			channels(path, left.channelGrids, right.channelGrids)
 			blendShapes(path, left.blendShapes, right.blendShapes) { formPath, leftForm: PartForm, rightForm -> partForm(formPath, leftForm, rightForm) }
+			same("$path.modifiers", left.modifiers, right.modifiers)
 		}
 
 		each("deformers", expected.deformers, actual.deformers) { path, left, right ->
@@ -320,6 +321,7 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 			same("$path.isVisible", left.isVisible, right.isVisible)
 			same("$path.isEnabled", left.isEnabled, right.isEnabled)
 			same("$path.isSelectable", left.isSelectable, right.isSelectable)
+			same("$path.modifiers", left.modifiers, right.modifiers)
 
 			when {
 				left is Deformer.Warp && right is Deformer.Warp -> {
@@ -389,6 +391,7 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 			same("$path.textureSourceId", left.textureSourceId, right.textureSourceId)
 			same("$path.texturePage", left.texturePage, right.texturePage)
 			same("$path.atlasTileId", left.atlasTileId, right.atlasTileId)
+			same("$path.modifiers", left.modifiers, right.modifiers)
 			mesh("$path.mesh", left.mesh, right.mesh)
 			grid("$path.geometry", left.geometryGrid, right.geometryGrid) { formPath, leftForm, rightForm -> floats("$formPath.positionDeltas", leftForm.positionDeltas, rightForm.positionDeltas) }
 			channels(path, left.channelGrids, right.channelGrids)

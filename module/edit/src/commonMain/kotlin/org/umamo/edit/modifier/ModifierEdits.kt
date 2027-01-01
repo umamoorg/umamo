@@ -1,6 +1,7 @@
 package org.umamo.edit.modifier
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ModifierChange
 import org.umamo.edit.structure.firstFreeSuffixed
 import org.umamo.edit.structure.firstFreeSuffixedId
@@ -17,6 +18,30 @@ import org.umamo.runtime.modifier.ObjectModifier
  * Edits to an object's modifiers.  None of them needs the modifier's kind, so a modifier of a kind that is not
  * registered can be renamed, moved, switched off, and removed like any other.
  */
+
+/**
+ * This selection target as the object that holds modifiers.
+ *
+ * @return ModifierOwner The object.
+ */
+fun SelectionTarget.toModifierOwner(): ModifierOwner =
+	when (this) {
+		is SelectionTarget.Part -> ModifierOwner.Part(id)
+		is SelectionTarget.Drawable -> ModifierOwner.Drawable(id)
+		is SelectionTarget.Deformer -> ModifierOwner.Deformer(id)
+	}
+
+/**
+ * This object as a selection target.
+ *
+ * @return SelectionTarget The target.
+ */
+fun ModifierOwner.toSelectionTarget(): SelectionTarget =
+	when (this) {
+		is ModifierOwner.Part -> SelectionTarget.Part(id)
+		is ModifierOwner.Drawable -> SelectionTarget.Drawable(id)
+		is ModifierOwner.Deformer -> SelectionTarget.Deformer(id)
+	}
 
 /**
  * The modifiers of an object, in the order they apply.

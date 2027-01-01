@@ -391,6 +391,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 		mutableAutoNormalize.value = viewState.autoNormalize
 		mutableVertexGroups.value = viewState.vertexGroups
 		mutableControllerSlots.value = viewState.controllerSlots
+		mutableActiveModifiers.value = viewState.activeModifiers
 	}
 }
 
