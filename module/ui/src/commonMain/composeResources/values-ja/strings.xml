@@ -346,6 +346,7 @@
 	<string name="export_image_failed_renderer">ビューポートのレンダラーが画像を描画できませんでした。</string>
 	<string name="export_image_failed_memory">%1$d × %2$d px の画像を作るためのメモリが足りません。倍率を下げてください。</string>
 	<string name="export_failed_unexpected">予期しないエラーで中断しました。詳細はログに記録されています。開いている人形には影響ありません。</string>
+	<string name="alert_export_incomplete">%1$s をエクスポートしましたが、一部のファイルを書き込めなかったため、読み込めない可能性があります。書き込めなかったファイル: %2$s</string>
 	<string name="alert_export_out_of_memory">%1$s をエクスポートできませんでした。Umamo のメモリが足りなくなりました。開いている人形には影響ありません。</string>
 	<string name="alert_export_out_of_memory_jar">%1$s をエクスポートできませんでした。Umamo が使えるメモリ (%2$s) が足りなくなりました。開いている人形には影響ありません。システムメモリの最大 50% を Umamo に割り当てるには、保存して Umamo を終了し、ターミナルから次のコマンドを実行してください: %3$s</string>
 	<string name="alert_low_memory_jar">Umamo に割り当てられているメモリは最大 %1$s です。大きなファイル、特にエクスポートでは、メモリが足りなくなり Umamo がクラッシュすることがあります。システムメモリの最大 50% を Umamo に割り当てるには、Umamo を終了し、ターミナルから次のコマンドを実行してください: %2$s</string>

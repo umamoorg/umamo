@@ -28,6 +28,7 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.track
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.alert_export_failed
+import org.umamo.ui.resources.alert_export_incomplete
 import org.umamo.ui.resources.confirm_export_overwrite_files
 import org.umamo.ui.resources.dialog_overwrite
 import org.umamo.ui.resources.export_failed_unexpected
@@ -211,7 +212,7 @@ internal class DocumentExportController(
 	}
 
 	/**
-	 * Writes a built moc family beside [destination] and reports it.
+	 * Writes a built moc family beside [destination] and reports it, naming whatever could not be written.
 	 *
 	 * @param OpenPuppet          exported    The document being exported, for its status notices.
 	 * @param PlatformFile        destination The picked `.moc3` file.
@@ -220,13 +221,20 @@ internal class DocumentExportController(
 	private suspend fun writeMoc3(exported: OpenPuppet, destination: PlatformFile, bundle: Moc3Sidecars.Bundle) {
 		services.alertingExportFailures(destination.name) {
 			// Finish writing the whole bundle even if the composition is torn down mid-write.
-			val written =
+			val unwritten =
 				services.progress.track(ProgressLabels.MODEL_EXPORTING, listOf(destination.name)) {
 					withContext(NonCancellable + Dispatchers.IO) { writeMoc3Bundle(destination, bundle) }
 				}
 			reportExport(bundle.report)
-			UmamoLog.info("exported $written file(s) as ${destination.absolutePath()}")
-			exported.session.emitNotice("notice.document.exportedModel", NoticePlacement.StatusBar, listOf(destination.name))
+
+			if (unwritten.isEmpty()) {
+				UmamoLog.info("exported ${bundle.files.size} file(s) as ${destination.absolutePath()}")
+				exported.session.emitNotice("notice.document.exportedModel", NoticePlacement.StatusBar, listOf(destination.name))
+			} else {
+				// A moc without its manifest or a texture does not load, so this is never announced as exported.
+				UmamoLog.error("export: wrote ${destination.absolutePath()} without ${unwritten.joinToString()}")
+				services.commandRegistry.invoke("document.alert", AlertRequest(Res.string.alert_export_incomplete, listOf(destination.name, unwritten.joinToString())))
+			}
 		}
 	}
 

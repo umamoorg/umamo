@@ -127,22 +127,36 @@ class OkioAppStorageTest {
 		assertFailsWith<IOException> { storage(refusing).readBytes(path) }
 	}
 
+	/** A view of [disk] on which every file opens and no byte can be written. */
+	private fun full(disk: FileSystem): FileSystem =
+		object : ForwardingFileSystem(disk) {
+			override fun sink(file: Path, mustCreate: Boolean): Sink =
+				object : ForwardingSink(super.sink(file, mustCreate)) {
+					override fun write(source: Buffer, byteCount: Long): Unit = throw IOException("no space left on device")
+				}
+		}
+
 	@Test
 	fun aWriteThatFailsLeavesTheOldBytes() {
 		val disk = FakeFileSystem()
 		val path = "/cache/clipboard.uma".toPath()
 		storage(disk).writeBytes(path, byteArrayOf(1, 2, 3))
-		val full =
-			object : ForwardingFileSystem(disk) {
-				override fun sink(file: Path, mustCreate: Boolean): Sink =
-					object : ForwardingSink(super.sink(file, mustCreate)) {
-						override fun write(source: Buffer, byteCount: Long): Unit = throw IOException("no space left on device")
-					}
-			}
 
-		assertFailsWith<IOException> { storage(full).writeBytes(path, byteArrayOf(9)) }
+		assertFailsWith<IOException> { storage(full(disk)).writeBytes(path, byteArrayOf(9)) }
 
 		assertContentEquals(byteArrayOf(1, 2, 3), storage(disk).readBytes(path))
+	}
+
+	@Test
+	fun aTextWriteThatFailsLeavesTheOldText() {
+		val disk = FakeFileSystem()
+		val path = "/config/settings.json".toPath()
+		storage(disk).writeText(path, "{\"theme\":\"dark\"}")
+
+		assertFailsWith<IOException> { storage(full(disk)).writeText(path, "{}") }
+
+		assertEquals("{\"theme\":\"dark\"}", storage(disk).readText(path))
+		assertEquals(listOf(path), disk.list("/config".toPath()), "no temporary is left beside it")
 	}
 
 	@Test

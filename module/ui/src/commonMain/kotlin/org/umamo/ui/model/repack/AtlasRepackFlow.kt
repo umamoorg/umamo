@@ -35,6 +35,7 @@ import org.umamo.runtime.model.placementAffine
 import org.umamo.runtime.model.storedToArtAffineForTile
 import org.umamo.storage.UmamoLog
 import org.umamo.ui.model.SessionAtlasPages
+import org.umamo.ui.model.launchedRerun
 import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.progress.track
@@ -172,25 +173,24 @@ internal fun buildRepackPackInput(
 	val placedByKey = HashMap<String, AtlasPackFixed>()
 	val undecodable = HashSet<AtlasTileId>()
 
-	for (tile in model.atlas.tiles) {
-		if (tile.id !in boundTileIds && tile.placement == null) {
+	for ((id, _, width, height, placement, _, pinned) in model.atlas.tiles) {
+		if (id !in boundTileIds && placement == null) {
 			continue
 		}
 
-		val raster = decodeRaster(tile.id)
+		val raster = decodeRaster(id)
 
-		if (raster == null || raster.width != tile.width || raster.height != tile.height) {
-			undecodable.add(tile.id)
+		if (raster == null || raster.width != width || raster.height != height) {
+			undecodable.add(id)
 		} else {
-			items.add(AtlasPackItem(tile.id.raw, raster.width, raster.height, raster.rgba, reserveByTile[tile.id]))
-			val placement = tile.placement
+			items.add(AtlasPackItem(id.raw, raster.width, raster.height, raster.rgba, reserveByTile[id]))
 
 			if (placement != null) {
 				val fixed = AtlasPackFixed(placement.pageIndex, placementAffine(placement))
-				placedByKey[tile.id.raw] = fixed
+				placedByKey[id.raw] = fixed
 
-				if (tile.pinned) {
-					fixedByKey[tile.id.raw] = fixed
+				if (pinned) {
+					fixedByKey[id.raw] = fixed
 				}
 			}
 		}
@@ -217,18 +217,18 @@ internal fun repackRefusals(
 	val skipReasonByTileId = packSkips.associateBy({ skip -> AtlasTileId(skip.key) }, { skip -> skip.reason })
 	val refusals = ArrayList<AtlasRepackRefusal>()
 
-	for (tile in model.atlas.tiles) {
-		if (tile.id !in boundTileIds) {
+	for ((id, name, _, _, placement) in model.atlas.tiles) {
+		if (id !in boundTileIds) {
 			continue
 		}
 
-		if (tile.id in undecodableTileIds) {
-			refusals.add(AtlasRepackRefusal(tile.name, AtlasRepackRefusalReason.Undecodable))
+		if (id in undecodableTileIds) {
+			refusals.add(AtlasRepackRefusal(name, AtlasRepackRefusalReason.Undecodable))
 
 			continue
 		}
 
-		val skipReason = skipReasonByTileId[tile.id]
+		val skipReason = skipReasonByTileId[id]
 
 		if (skipReason != null) {
 			val reason =
@@ -238,18 +238,18 @@ internal fun repackRefusals(
 					AtlasPackSkipReason.BelowMinimumCoverage -> AtlasRepackRefusalReason.BelowMinimumCoverage
 					AtlasPackSkipReason.FixedOutsidePage -> AtlasRepackRefusalReason.PinnedOffPage
 				}
-			refusals.add(AtlasRepackRefusal(tile.name, reason))
+			refusals.add(AtlasRepackRefusal(name, reason))
 
 			continue
 		}
 
-		if (tile.placement != null) {
+		if (placement != null) {
 			// The same mapping the re-derivation reads: the placement plus the page it names.  A page
 			// the model does not have counts as degenerate too - the mapping cannot be formed at all.
-			val storedToArt = model.atlas.storedToArtAffineForTile(tile.id)
+			val storedToArt = model.atlas.storedToArtAffineForTile(id)
 
 			if (storedToArt == null || invertAffine(storedToArt) == null) {
-				refusals.add(AtlasRepackRefusal(tile.name, AtlasRepackRefusalReason.DegeneratePlacement))
+				refusals.add(AtlasRepackRefusal(name, AtlasRepackRefusalReason.DegeneratePlacement))
 			}
 		}
 	}
@@ -361,18 +361,18 @@ internal fun lowerPack(atlas: PuppetAtlas, packResult: AtlasPackResult): Lowered
 	val placementsByTile = HashMap<AtlasTileId, AtlasPlacement?>()
 	var packedOut = 0
 
-	for (tile in atlas.tiles) {
-		if (tile.id.raw in keptKeys) {
-			placementsByTile[tile.id] = tile.placement
+	for ((id, name, _, _, placement1) in atlas.tiles) {
+		if (id.raw in keptKeys) {
+			placementsByTile[id] = placement1
 
 			continue
 		}
 
-		val packed = packedByKey[tile.id.raw]
-		placementsByTile[tile.id] = packed?.let { placement -> atlasPlacementFromPack(placement) }
+		val packed = packedByKey[id.raw]
+		placementsByTile[id] = packed?.let { placement -> atlasPlacementFromPack(placement) }
 
-		if (packed == null && tile.placement != null) {
-			UmamoLog.warn("repack: unbound tile '${tile.name}' could not be packed and leaves the pages")
+		if (packed == null && placement1 != null) {
+			UmamoLog.warn("repack: unbound tile '$name' could not be packed and leaves the pages")
 			packedOut++
 		}
 	}
@@ -492,9 +492,13 @@ suspend fun runAtlasRepack(
 
 	// The decoded input is what an adjustment keeps: a re-pack costs the pack alone.  The record's
 	// base is the model this pack ran on, so the reserves the input was spaced by are its reserves.
-	session.registerAdjustableOperation(AdjustableOperationKind.RepackAtlas, committed, areaId, repackParameters(options, keepPinned)) { record ->
-		host.scope.launch { adjustAtlasRepack(host, record, packInput) }
-	}
+	session.registerAdjustableOperation(
+		AdjustableOperationKind.RepackAtlas,
+		committed,
+		areaId,
+		repackParameters(options, keepPinned),
+		launchedRerun(host.scope) { record -> adjustAtlasRepack(host, record, packInput) },
+	)
 }
 
 /**
@@ -569,6 +573,12 @@ internal suspend fun adjustAtlasRepack(
 
 			return
 		}
+
+	if (!host.session.isLatestAdjustment(record)) {
+		UmamoLog.info("repack: the adjustment was superseded before it landed; nothing was applied")
+
+		return
+	}
 
 	val refusals = repackRefusals(base, packResult.skipped, packInput.undecodableTileIds)
 

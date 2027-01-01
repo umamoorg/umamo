@@ -13,6 +13,10 @@ import org.umamo.ui.document.Moc3ExportSessionOptions
 import org.umamo.ui.document.newBlankDocument
 import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.ProgressTask
+import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.alert_export_incomplete
+import org.umamo.ui.workspace.AlertRequest
+import org.umamo.ui.workspace.ConfirmRequest
 import org.umamo.ui.workspace.export.ExportOptionsRequest
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -21,11 +25,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * Tests that export operations publish a status-bar progress task while running and clear it on success, failure,
- * or cancellation.  Every emitted task list is recorded immediately because small documents export faster than a poll.
+ * or cancellation, and that an export missing some of its files says so.  Every emitted task list is recorded
+ * immediately because small documents export faster than a poll.
  */
 class DocumentExportControllerTest {
 	/** A picker that answers every save with [destination]; a cancelled one is the fixture's default. */
@@ -51,16 +57,21 @@ class DocumentExportControllerTest {
 		return seen
 	}
 
+	/** A blank document, open. */
+	private fun blankPuppet(): OpenPuppet {
+		val document = newBlankDocument()
+
+		return OpenPuppet(document, EditorSession(document.puppet, document.liveParams.values), atlasPages = null)
+	}
+
 	/**
-	 * The export controller over a blank document, with the shell commands an export raises recorded.
+	 * The export controller over [puppet], with the shell commands an export raises recorded.
 	 *
 	 * @param AppControllerFixture fixture The collaborators.
+	 * @param OpenPuppet           puppet  The open document.
 	 * @return DocumentExportController The controller.
 	 */
-	private fun controllerOver(fixture: AppControllerFixture): DocumentExportController {
-		val document = newBlankDocument()
-		val puppet = OpenPuppet(document, EditorSession(document.puppet, document.liveParams.values), atlasPages = null)
-
+	private fun controllerOver(fixture: AppControllerFixture, puppet: OpenPuppet = blankPuppet()): DocumentExportController {
 		for (commandId in listOf("document.exportOptions", "document.exportReport")) {
 			fixture.registry.register(Command(commandId, title = null) { argument -> fixture.invocations.add(commandId to argument) })
 		}
@@ -133,6 +144,43 @@ class DocumentExportControllerTest {
 				assertTrue(destination.length() > 0, "the moc landed")
 				assertTrue(fixture.services.progress.tasks.value.isEmpty(), "no task outlives the export")
 				assertEquals(emptyList(), fixture.argumentsOf("document.alert"))
+			}
+		}
+
+	@Test
+	fun aMoc3ExportThatWritesEveryFileSaysSo() =
+		runTest {
+			withScratchDirectory { directory ->
+				val fixture = AppControllerFixture(this, filePicker = SavingPicker(PlatformFile(File(directory, "rig.moc3"))))
+				val puppet = blankPuppet()
+
+				controllerOver(fixture, puppet).exportMoc3()
+				assertIs<ExportOptionsRequest.Moc3>(fixture.argumentsOf("document.exportOptions").single()).onConfirm(Moc3ExportOptions.Default)
+				fixture.settle()
+
+				assertEquals("notice.document.exportedModel", puppet.session.notice.value?.messageKey)
+				assertEquals(emptyList(), fixture.argumentsOf("document.alert"))
+			}
+		}
+
+	@Test
+	fun aMoc3ExportThatCannotWriteAFileBesideTheMocNamesIt() =
+		runTest {
+			withScratchDirectory { directory ->
+				// A folder where the manifest goes: it exists, so the overwrite is asked about, and no file can replace it.
+				File(directory, "rig.model3.json").mkdir()
+				val fixture = AppControllerFixture(this, filePicker = SavingPicker(PlatformFile(File(directory, "rig.moc3"))))
+				val puppet = blankPuppet()
+
+				controllerOver(fixture, puppet).exportMoc3()
+				assertIs<ExportOptionsRequest.Moc3>(fixture.argumentsOf("document.exportOptions").single()).onConfirm(Moc3ExportOptions.Default)
+				fixture.settle()
+				assertIs<ConfirmRequest>(fixture.argumentsOf("document.confirm").single()).onConfirm()
+				fixture.settle()
+
+				val alert = assertIs<AlertRequest>(assertNotNull(fixture.argumentsOf("document.alert").singleOrNull(), "the missing file is reported"))
+				assertEquals(AlertRequest(Res.string.alert_export_incomplete, listOf("rig.moc3", "rig.model3.json")), alert)
+				assertNull(puppet.session.notice.value, "an incomplete export is not announced as exported")
 			}
 		}
 

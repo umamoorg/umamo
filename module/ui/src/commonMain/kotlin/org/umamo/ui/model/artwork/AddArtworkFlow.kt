@@ -1,7 +1,6 @@
 package org.umamo.ui.model.artwork
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.AdjustableOperationKind
@@ -35,6 +34,7 @@ import org.umamo.render.generatedPuppetTextures
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
+import org.umamo.ui.model.launchedRerun
 import org.umamo.ui.model.repack.AtlasRepackHost
 import org.umamo.ui.model.repack.AtlasRepackRefusal
 import org.umamo.ui.model.repack.AtlasRepackRefusalReason
@@ -420,9 +420,13 @@ suspend fun runAddArtwork(host: AtlasRepackHost, request: AddArtworkRequest, are
 	host.sessionAtlasPages?.prewarm(committed.atlas, outcome.textures)
 	reportAddArtwork(request, outcome, committed)
 	session.emitNotice(if (outcome.notices.isEmpty()) "notice.import.artworkAdded" else "notice.import.artworkNotes", NoticePlacement.StatusBar)
-	session.registerAdjustableOperation(AdjustableOperationKind.AddArtwork, committed, areaId, addArtworkParameters(request.options, placed = !SourceArtImport.isFirstArtwork(modelAtStart))) { record ->
-		host.scope.launch { adjustAddArtwork(host, record, request) }
-	}
+	session.registerAdjustableOperation(
+		AdjustableOperationKind.AddArtwork,
+		committed,
+		areaId,
+		addArtworkParameters(request.options, placed = !SourceArtImport.isFirstArtwork(modelAtStart)),
+		launchedRerun(host.scope) { record -> adjustAddArtwork(host, record, request) },
+	)
 
 	return true
 }

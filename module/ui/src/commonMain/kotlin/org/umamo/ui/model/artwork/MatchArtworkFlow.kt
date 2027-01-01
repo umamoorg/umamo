@@ -1,7 +1,6 @@
 package org.umamo.ui.model.artwork
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.AdjustableOperationKind
@@ -36,6 +35,7 @@ import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
+import org.umamo.ui.model.launchedRerun
 import org.umamo.ui.model.repack.AtlasRepackHost
 import org.umamo.ui.model.repack.AtlasRepackRefusal
 import org.umamo.ui.model.repack.AtlasRepackReport
@@ -496,9 +496,13 @@ suspend fun runMatchArtwork(host: AtlasRepackHost, request: MatchArtworkRequest,
 	val applied = outcome as MatchOutcome.Applied
 	val change = applied.change as DocumentChange.MatchArtwork
 	session.emitNotice(if (applied.outgrown.isEmpty()) "notice.match.done" else "notice.match.outgrown", NoticePlacement.StatusBar, listOf(change.matchedCount.toString(), change.remainingCount.toString()))
-	session.registerAdjustableOperation(AdjustableOperationKind.MatchArtwork, session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
-		host.scope.launch { adjustMatchArtwork(host, record, request, publish) }
-	}
+	session.registerAdjustableOperation(
+		AdjustableOperationKind.MatchArtwork,
+		session.model.value,
+		areaId,
+		matchArtworkParameters(request.threshold, request.options),
+		launchedRerun(host.scope) { record -> adjustMatchArtwork(host, record, request, publish) },
+	)
 
 	return true
 }
@@ -521,8 +525,8 @@ internal suspend fun adjustMatchArtwork(host: AtlasRepackHost, record: Adjustabl
 
 /**
  * Lands an adjustment of a match or replace step: [compute] runs over the record's base with the
- * record's parameters, and the result replaces the operation's own step unless the record was cleared
- * while the pass ran ([org.umamo.edit.EditorSession.amendLastCommit]).
+ * record's parameters, and the result replaces the operation's own step unless the record was cleared or
+ * adjusted again while the pass ran ([org.umamo.edit.EditorSession.isLatestAdjustment]).
  *
  * @param AtlasRepackHost     host      The session, resolver, and shell callbacks the first run had.
  * @param AdjustableOperation record    The record with the adjusted parameters.
@@ -539,6 +543,12 @@ private suspend fun adjustMatch(
 ) {
 	val base = record.baseSnapshot.model
 	val outcome = withContext(Dispatchers.Default) { compute(base, record.parameters) }
+
+	if (!host.session.isLatestAdjustment(record)) {
+		UmamoLog.info("$operation: the adjustment was superseded before it landed; nothing was applied")
+
+		return
+	}
 
 	when (outcome) {
 		is MatchOutcome.NothingApplied -> {
@@ -600,9 +610,13 @@ suspend fun runReplaceArtwork(host: AtlasRepackHost, request: ReplaceArtworkRequ
 		NoticePlacement.StatusBar,
 		listOf(change.matchedCount.toString(), change.reboundCount.toString(), change.missingCount.toString()),
 	)
-	session.registerAdjustableOperation(AdjustableOperationKind.ReplaceArtwork, session.model.value, areaId, matchArtworkParameters(request.threshold, request.options)) { record ->
-		host.scope.launch { adjustReplaceArtwork(host, record, request, publish) }
-	}
+	session.registerAdjustableOperation(
+		AdjustableOperationKind.ReplaceArtwork,
+		session.model.value,
+		areaId,
+		matchArtworkParameters(request.threshold, request.options),
+		launchedRerun(host.scope) { record -> adjustReplaceArtwork(host, record, request, publish) },
+	)
 
 	return true
 }

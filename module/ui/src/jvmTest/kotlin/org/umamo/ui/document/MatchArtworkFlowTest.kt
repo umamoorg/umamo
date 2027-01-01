@@ -1,9 +1,13 @@
 package org.umamo.ui.document
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorSession
 import org.umamo.edit.OperatorParameter
 import org.umamo.format.FileKind
@@ -24,6 +28,7 @@ import org.umamo.ui.model.artwork.ReloadArtworkResult
 import org.umamo.ui.model.artwork.ReloadEntry
 import org.umamo.ui.model.artwork.ReplaceArtworkRequest
 import org.umamo.ui.model.artwork.SourceSuggestions
+import org.umamo.ui.model.artwork.adjustMatchArtwork
 import org.umamo.ui.model.artwork.reboundOf
 import org.umamo.ui.model.artwork.runMatchArtwork
 import org.umamo.ui.model.artwork.runReloadArtwork
@@ -242,6 +247,56 @@ class MatchArtworkFlowTest {
 			session.undo()
 			assertSame(before, session.model.value)
 			follower.cancel()
+		}
+
+	/**
+	 * Whichever way the threshold moved, a run for the value it had before must not land over the newer one: one
+	 * direction rebinds through the shared landing, the other amends the step back to the base.
+	 */
+	@Test
+	fun anOlderThresholdThatFinishesLastIsDropped() =
+		runBlocking {
+			val repainted = InMemoryLayer("lyid:5", "Hair Front", 0, LayerBounds(10, 10, 8, 8), solidRaster(8, 8, 3))
+			val load = buildArtDocument(InMemoryArt(listOf(hair)), FileKind.Psd, "a.psd", "/art/a.psd", options)
+			val document = assertIs<ArtDocument>(assertIs<DocumentLoad.Loaded>(load).document)
+			val session = EditorSession(document.puppet, document.liveParams.values)
+			// On a cancelled scope the strip launches nothing, so the runs below finish in the order they are called.
+			val host =
+				AtlasRepackHost(
+					session = session,
+					artRasters = document.artRasters,
+					sessionAtlasPages = null,
+					premultipliedAlpha = document.textures.premultipliedAlpha,
+					scope = CoroutineScope(Job()).also { scope -> scope.cancel() },
+					report = { report -> error("the match must not refuse: ${report.refusals}") },
+					rememberOptions = { _, _ -> },
+				)
+			val request = MatchArtworkRequest(listOf(ReloadEntry(sourceId, InMemoryArt(listOf(repainted)), contentHash = "hash-v2")), threshold = 0.7f, options)
+			var published: SourceSuggestions = emptyMap()
+			val publish = { suggestions: SourceSuggestions -> published = suggestions }
+			assertTrue(runMatchArtwork(host, request, areaId = null, publish))
+
+			fun adjustedTo(percent: Float): AdjustableOperation {
+				val parameters = assertNotNull(session.adjustableOperation.value).parameters
+				session.adjustLastOperation(parameters.map { parameter -> if (parameter.key == MatchParameterKeys.THRESHOLD && parameter is OperatorParameter.FloatParameter) parameter.copy(value = percent) else parameter })
+
+				return assertNotNull(session.adjustableOperation.value)
+			}
+
+			fun boundKeys(): List<String> = session.model.value.atlas.tiles.mapNotNull { tile -> tile.source?.layerKey }
+
+			val olderPastTheMatch = adjustedTo(100f)
+			val newerThatMatches = adjustedTo(70f)
+			adjustMatchArtwork(host, newerThatMatches, request, publish)
+			adjustMatchArtwork(host, olderPastTheMatch, request, publish)
+			assertEquals(listOf("lyid:5"), boundKeys(), "the strip shows 70%, so the match stands")
+			assertTrue(published.isEmpty(), "and so do its suggestions")
+
+			val newerPastTheMatch = adjustedTo(100f)
+			adjustMatchArtwork(host, newerPastTheMatch, request, publish)
+			adjustMatchArtwork(host, newerThatMatches, request, publish)
+			assertEquals(listOf("lyid:1"), boundKeys(), "the strip shows 100%, so nothing is rebound")
+			assertEquals(1, published.size)
 		}
 
 	@Test

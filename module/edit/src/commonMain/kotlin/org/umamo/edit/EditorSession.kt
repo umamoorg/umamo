@@ -617,9 +617,10 @@ class EditorSession private constructor(
 	 * Reports whether an adjustment of [operation] can still land.
 	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
-	 * @return Boolean False once another push, an undo, or a document swap cleared the record.
+	 * @return Boolean False once a newer adjustment changed the settings, or another push, an undo, or a document
+	 *                 swap cleared the record.
 	 */
-	fun isStillAdjustable(operation: AdjustableOperation): Boolean = liveRecordOf(operation) != null
+	fun isLatestAdjustment(operation: AdjustableOperation): Boolean = liveRecordOf(operation)?.parameters == operation.parameters
 
 	/**
 	 * The live adjustable record [operation] names, or null when it is no longer live: another push, an undo, or a

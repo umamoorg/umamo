@@ -457,6 +457,8 @@
 	<string name="export_image_failed_renderer">The viewport renderer could not draw the image.</string>
 	<string name="export_image_failed_memory">There was not enough memory for a %1$d × %2$d px image.  Try a smaller scale.</string>
 	<string name="export_failed_unexpected">Something unexpected stopped it; the details are in the log.  The open puppet is unaffected.</string>
+	<!-- A MOC3 export that wrote the .moc3 but not every file that goes with it.  %1$s is the .moc3, %2$s lists the missing files; neither is translated. -->
+	<string name="alert_export_incomplete">%1$s was exported without all of its files and may not load.  These could not be written: %2$s</string>
 	<!-- A CMO3 or MOC3 export that ran out of memory.  %1$s is the file name, %2$s the memory limit ("2.0 GB"), %3$s the command that raises it; none is translated. -->
 	<string name="alert_export_out_of_memory">Could not export %1$s because Umamo ran out of memory.  The open puppet is unaffected.</string>
 	<string name="alert_export_out_of_memory_jar">Could not export %1$s because Umamo ran out of the %2$s of memory it can use.  The open puppet is unaffected.  To allocate up to 50% of system memory, save, quit, and run this command from a terminal: %3$s</string>

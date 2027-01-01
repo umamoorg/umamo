@@ -1,7 +1,6 @@
 package org.umamo.ui.model.artwork
 
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.AdjustableOperationKind
@@ -31,6 +30,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.storage.UmamoLog
+import org.umamo.ui.model.launchedRerun
 import org.umamo.ui.model.repack.AtlasRepackHost
 import org.umamo.ui.model.repack.AtlasRepackRefusal
 import org.umamo.ui.model.repack.AtlasRepackReport
@@ -475,9 +475,13 @@ suspend fun runReloadArtwork(host: AtlasRepackHost, request: ReloadArtworkReques
 		// "Updated" counts the tiles that took new art and the drawables that had their visibility changed.
 		listOf((change.replacedCount + change.visibilityCount).toString(), change.addedCount.toString(), change.matchedCount.toString(), change.missingCount.toString()),
 	)
-	session.registerAdjustableOperation(AdjustableOperationKind.ReloadArtwork, committed, areaId, matchArtworkParameters(request.matchThreshold, request.options)) { record ->
-		host.scope.launch { adjustReloadArtwork(host, record, request, publish) }
-	}
+	session.registerAdjustableOperation(
+		AdjustableOperationKind.ReloadArtwork,
+		committed,
+		areaId,
+		matchArtworkParameters(request.matchThreshold, request.options),
+		launchedRerun(host.scope) { record -> adjustReloadArtwork(host, record, request, publish) },
+	)
 
 	return ReloadArtworkResult.Applied
 }
@@ -596,9 +600,13 @@ suspend fun runRelinkArtwork(host: AtlasRepackHost, request: RelinkArtworkReques
 		return false
 	}
 
-	session.registerAdjustableOperation(AdjustableOperationKind.RelinkArtwork, session.model.value, areaId, addArtworkParameters(request.options, placed = false)) { record ->
-		host.scope.launch { adjustRelinkArtwork(host, record, request) }
-	}
+	session.registerAdjustableOperation(
+		AdjustableOperationKind.RelinkArtwork,
+		session.model.value,
+		areaId,
+		addArtworkParameters(request.options, placed = false),
+		launchedRerun(host.scope) { record -> adjustRelinkArtwork(host, record, request) },
+	)
 
 	return true
 }

@@ -162,6 +162,24 @@ class AdjustableOperationTest {
 	}
 
 	@Test
+	fun onlyARunForTheSettingsOnShowIsTheLatestAdjustment() {
+		val session = EditorSession(model("seed"))
+		session.mutate(PartChange.Rename(partId, "w1")) { current -> current.renamed("w1") }
+		val first = assertNotNull(session.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, session.model.value, null, parameters(1)) {})
+		assertTrue(session.isLatestAdjustment(first))
+
+		session.adjustLastOperation(parameters(2))
+		val older = assertNotNull(session.adjustableOperation.value)
+		session.adjustLastOperation(parameters(3))
+		val newer = assertNotNull(session.adjustableOperation.value)
+
+		assertFalse(session.isLatestAdjustment(older), "the strip shows other settings by now")
+		assertTrue(session.isLatestAdjustment(newer))
+		session.undo()
+		assertFalse(session.isLatestAdjustment(newer), "undo ends the adjustable operation")
+	}
+
+	@Test
 	fun aRegistrationIsRefusedWithoutACommitOrAgainstAnotherModel() {
 		val fresh = EditorSession(model("seed"))
 		assertNull(fresh.registerAdjustableOperation(AdjustableOperationKind.MergeVertices, fresh.model.value, null, parameters(1)) {}, "nothing was pushed")

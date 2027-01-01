@@ -1,5 +1,6 @@
 package org.umamo.ui.document
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.umamo.interop.ExportFormat
@@ -7,13 +8,15 @@ import org.umamo.interop.ExportReport
 import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.storage.platformFileFromSavedPath
 import kotlin.io.path.createDirectories
+import kotlin.io.path.readBytes
 import kotlin.io.path.writeBytes
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Tests [existingBundleFiles] against a real temporary directory to exercise FileKit path
- * resolution.
+ * Tests [existingBundleFiles] and [writeMoc3Bundle] against a real temporary directory to exercise
+ * FileKit path resolution.
  */
 class Moc3DocumentWriterTest {
 	@get:Rule
@@ -73,4 +76,32 @@ class Moc3DocumentWriterTest {
 
 		assertEquals(emptyList(), existingBundleFiles(destination, bundleOf("Model")))
 	}
+
+	@Test
+	fun aWrittenFamilyLeavesNothingOut() =
+		runBlocking {
+			val directory = temporaryFolder.root.toPath()
+			val destination = platformFileFromSavedPath(directory.resolve("Model.moc3").toString())
+			val bundle = bundleOf("Model")
+
+			assertEquals(emptyList(), writeMoc3Bundle(destination, bundle))
+
+			for (file in bundle.files) {
+				assertContentEquals(file.bytes, directory.resolve(file.name).readBytes(), file.name)
+			}
+		}
+
+	@Test
+	fun aSiblingThatCannotBeWrittenIsNamedAndTheOthersStillLand() =
+		runBlocking {
+			val directory = temporaryFolder.root.toPath()
+			// A file where the texture folder goes, so the folder cannot be created.
+			directory.resolve("Model.2048").writeBytes(byteArrayOf(9))
+			val destination = platformFileFromSavedPath(directory.resolve("Model.moc3").toString())
+
+			assertEquals(listOf("Model.2048/texture_00.png"), writeMoc3Bundle(destination, bundleOf("Model")))
+
+			assertContentEquals(byteArrayOf(1), directory.resolve("Model.moc3").readBytes())
+			assertContentEquals(byteArrayOf(2), directory.resolve("Model.model3.json").readBytes())
+		}
 }

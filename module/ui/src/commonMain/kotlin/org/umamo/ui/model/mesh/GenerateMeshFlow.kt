@@ -2,7 +2,6 @@ package org.umamo.ui.model.mesh
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.umamo.edit.AdjustableOperation
@@ -22,6 +21,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import org.umamo.ui.model.SessionAtlasPages
+import org.umamo.ui.model.launchedRerun
 import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.progress.track
@@ -187,7 +187,7 @@ private fun registerGenerateMesh(
 ) {
 	val session = host.session
 	var seeded = options
-	var adjustmentJob: Job? = null
+	val relaunch = launchedRerun(host.scope) { record -> adjustGenerateMesh(host, record, plan, options, minimumAlphaThreshold) }
 	val operationKind =
 		when (options.kind) {
 			MeshGenerationKind.FromArt -> AdjustableOperationKind.GenerateMesh
@@ -202,9 +202,7 @@ private fun registerGenerateMesh(
 			current = session.reviseAdjustableParameters(record, reseeded) ?: return@registerAdjustableOperation
 		}
 
-		adjustmentJob?.cancel()
-		val adjusting = current
-		adjustmentJob = host.scope.launch { adjustGenerateMesh(host, adjusting, plan, options, minimumAlphaThreshold) }
+		relaunch(current)
 	}
 }
 
@@ -252,8 +250,7 @@ internal suspend fun adjustGenerateMesh(
 		return
 	}
 
-	// Two quick edits of a row can finish out of order; only the result for the rows on show lands.
-	if (session.adjustableOperation.value?.parameters != record.parameters) {
+	if (!session.isLatestAdjustment(record)) {
 		UmamoLog.info("generate mesh: a newer adjustment superseded this one; nothing was applied")
 
 		return

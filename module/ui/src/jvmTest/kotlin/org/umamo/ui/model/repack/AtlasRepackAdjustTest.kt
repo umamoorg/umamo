@@ -1,8 +1,12 @@
 package org.umamo.ui.model.repack
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
+import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorSession
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.atlas.withAtlasPins
@@ -276,5 +280,79 @@ class AtlasRepackAdjustTest {
 			assertEquals(1, reports, "the refusal reports through the same surface as a first run's")
 			assertSame(repacked, session.model.value, "the previous result stands")
 			assertTrue(session.adjustableOperation.value != null, "the record stays live so the rigger can pick another size")
+		}
+
+	/**
+	 * The parameters of [record] with another gutter.
+	 *
+	 * @param AdjustableOperation record The repack's record.
+	 * @param Int                 gutter The gutter in pixels.
+	 * @return List The parameters.
+	 */
+	private fun withGutter(record: AdjustableOperation, gutter: Int): List<OperatorParameter> =
+		record.parameters.withParameter(RepackParameterKeys.GUTTER, OperatorParameter.IntParameter(RepackParameterKeys.GUTTER, RepackParameterKeys.GUTTER, gutter, 0, REPACK_MAX_GUTTER))
+
+	@Test
+	fun anOlderAdjustmentThatFinishesLastIsDropped() =
+		runBlocking {
+			val fixture = unpackedFixture()
+			val session = EditorSession(fixture.model)
+			var remembered: AtlasPackOptions? = null
+			// On a cancelled scope the strip launches nothing, so the runs below finish in the order they are called.
+			val host =
+				AtlasRepackHost(
+					session = session,
+					artRasters = fixture.store,
+					sessionAtlasPages = null,
+					premultipliedAlpha = false,
+					scope = CoroutineScope(Job()).also { scope -> scope.cancel() },
+					report = { report -> error("nothing refuses: ${report.refusals}") },
+					rememberOptions = { options, _ -> remembered = options },
+				)
+			runAtlasRepack(host, AtlasPackOptions(maxPageSize = 64), areaId = null)
+			val record = assertNotNull(session.adjustableOperation.value)
+			val packInput = buildRepackPackInput(fixture.model) { tileId -> fixture.store.decodeRaster(tileId) }
+
+			session.adjustLastOperation(withGutter(record, 8))
+			val older = assertNotNull(session.adjustableOperation.value)
+			session.adjustLastOperation(withGutter(record, 3))
+			val newer = assertNotNull(session.adjustableOperation.value)
+			adjustAtlasRepack(host, newer, packInput)
+			val landed = session.model.value
+			assertEquals(3, remembered?.gutter, "the newer adjustment landed")
+
+			adjustAtlasRepack(host, older, packInput)
+
+			assertSame(landed, session.model.value, "the document keeps the settings the strip shows")
+			assertEquals(3, remembered?.gutter, "the next repack starts from them too")
+		}
+
+	@Test
+	fun anAdjustmentReplacedByANewerOneReportsNoRefusal() =
+		runBlocking {
+			val fixture = unpackedFixture()
+			val session = EditorSession(fixture.model)
+			var remembered: AtlasPackOptions? = null
+			var reports = 0
+			val host =
+				AtlasRepackHost(
+					session = session,
+					artRasters = fixture.store,
+					sessionAtlasPages = null,
+					premultipliedAlpha = false,
+					scope = this,
+					report = { reports++ },
+					rememberOptions = { options, _ -> remembered = options },
+				)
+			runAtlasRepack(host, AtlasPackOptions(maxPageSize = 64), areaId = null)
+			val record = assertNotNull(session.adjustableOperation.value)
+
+			// A page too small for any tile, and straight on to a setting that packs.
+			session.adjustLastOperation(record.parameters.withParameter(RepackParameterKeys.PAGE_SIZE, OperatorParameter.ChoiceParameter(RepackParameterKeys.PAGE_SIZE, RepackParameterKeys.PAGE_SIZE, "4", emptyList())))
+			session.adjustLastOperation(withGutter(record, 3))
+			coroutineContext.job.children.toList().joinAll()
+
+			assertEquals(0, reports, "the refused settings are no longer on show")
+			assertEquals(3, remembered?.gutter, "the newer adjustment landed")
 		}
 }

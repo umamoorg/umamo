@@ -43,7 +43,7 @@ internal fun prewarmPages(host: AtlasRepackHost, model: PuppetModel, textures: P
  * @return Boolean False when the adjustment was superseded and nothing was applied.
  */
 internal fun landAdjustment(host: AtlasRepackHost, record: AdjustableOperation, model: PuppetModel, textures: PuppetTextures?, decodedByTile: Map<AtlasTileId, DecodedImage>): Boolean {
-	if (!host.session.isStillAdjustable(record)) {
+	if (!host.session.isLatestAdjustment(record)) {
 		return false
 	}
 

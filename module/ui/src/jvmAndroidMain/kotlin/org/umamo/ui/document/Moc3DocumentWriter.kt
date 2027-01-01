@@ -39,44 +39,42 @@ fun existingBundleFiles(destination: PlatformFile, bundle: Moc3Sidecars.Bundle):
  * Writes every file of [bundle] beside [destination].
  *
  * Writes the `.moc3` through the picker's handle (required on sandboxed platforms) and resolves
- * sibling files against its parent directory, creating subdirectories as needed.
+ * sibling files against its parent directory, creating subdirectories as needed.  A sibling that cannot be
+ * written does not stop the others; a `.moc3` that cannot be written throws.
  *
  * @param PlatformFile destination The picked `.moc3` handle.
  * @param Bundle       bundle      The family to write.
- * @return Int The number of files written, including the `.moc3`.
+ * @return List The relative names of the siblings that were not written, in bundle order; empty when the
+ *              whole family landed.
  */
-suspend fun writeMoc3Bundle(destination: PlatformFile, bundle: Moc3Sidecars.Bundle): Int {
+suspend fun writeMoc3Bundle(destination: PlatformFile, bundle: Moc3Sidecars.Bundle): List<String> {
 	// Match by bundle.mocFileName so a picked extension with different casing still finds the moc.
 	val mocFile = bundle.files.first { file -> file.name == bundle.mocFileName }
 	destination.write(mocFile.bytes)
 
+	val siblings = bundle.files.filter { file -> file !== mocFile }
 	val directory = runCatching { destination.absolutePath().toPath().parent }.getOrNull()
 
 	if (directory == null) {
-		// Log partial writes loudly because a lone .moc3 cannot load on its own.
 		UmamoLog.error("exported ${destination.absolutePath()} alone: its directory is not writable from here")
 
-		return 1
+		return siblings.map { file -> file.name }
 	}
 
-	var written = 1
+	val unwritten = ArrayList<String>()
 
-	for (file in bundle.files) {
-		if (file === mocFile) {
-			continue
-		}
-
+	for (file in siblings) {
 		val target = directory / file.name
 		runCatching {
 			target.parent?.let { parent -> FileSystem.SYSTEM.createDirectories(parent) }
 			FileSystem.SYSTEM.write(target) { write(file.bytes) }
-			written++
 		}.onFailure { failure ->
 			UmamoLog.error("could not write ${file.name} beside the exported moc", failure)
+			unwritten.add(file.name)
 		}
 	}
 
-	return written
+	return unwritten
 }
 
 /**

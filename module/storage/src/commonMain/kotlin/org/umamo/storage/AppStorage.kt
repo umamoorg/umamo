@@ -35,6 +35,7 @@ interface AppStorage {
 	 *
 	 * @param Path   path The destination file.
 	 * @param String text The contents to write.
+	 * @throws IOException If writing fails; any existing file is left intact.
 	 */
 	fun writeText(path: Path, text: String)
 
@@ -99,10 +100,7 @@ class OkioAppStorage(
 			null
 		}
 
-	override fun writeText(path: Path, text: String) {
-		path.parent?.let { fileSystem.createDirectories(it) }
-		fileSystem.write(path) { writeUtf8(text) }
-	}
+	override fun writeText(path: Path, text: String) = writeBytes(path, text.encodeToByteArray())
 
 	override fun readBytes(path: Path): ByteArray? {
 		if (!fileSystem.exists(path)) {
