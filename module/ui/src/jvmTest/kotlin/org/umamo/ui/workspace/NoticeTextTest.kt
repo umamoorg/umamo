@@ -137,6 +137,26 @@ class NoticeTextTest {
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
 		}
 
+	/** Each reason Subdivide leaves a mesh as it is has a message of its own, and the limit shows in the one about it. */
+	@Test
+	fun theSubdivideRefusalsReadTheirOwnMessages() =
+		runComposeUiTest {
+			var tooManyVertices = ""
+			var outOfReach = ""
+			var unknown = ""
+
+			setContent {
+				tooManyVertices = noticeText("notice.modifier.subdivide.tooManyVertices", listOf("37"))
+				outOfReach = noticeText("notice.modifier.subdivide.outOfReach")
+				unknown = stringResource(Res.string.notice_unknown)
+			}
+
+			waitForIdle()
+
+			assertTrue("37" in tooManyVertices, tooManyVertices)
+			assertEquals(3, setOf(tooManyVertices, outOfReach, unknown).size, "$tooManyVertices / $outOfReach")
+		}
+
 	/** A count of one reads its own form in English, and Japanese has a single form for every count. */
 	@Test
 	fun aCountPicksTheFormOfTheUiLanguage() =

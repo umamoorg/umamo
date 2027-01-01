@@ -267,7 +267,7 @@ class ElementTopology(
 		 * @param Int to   The other corner.
 		 * @return Long The key.
 		 */
-		private fun sideKey(from: Int, to: Int): Long = (minOf(from, to).toLong() shl 32) or maxOf(from, to).toLong()
+		internal fun sideKey(from: Int, to: Int): Long = (minOf(from, to).toLong() shl 32) or maxOf(from, to).toLong()
 
 		/**
 		 * Runs [visit] over every face's sides in face order: each pair of consecutive corners, the last back to the

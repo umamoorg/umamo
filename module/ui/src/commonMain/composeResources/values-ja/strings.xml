@@ -1058,6 +1058,9 @@
 	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
 	<string name="notice_edit_bone_copy_needs_whole">ボーンをコピーするには、ヘッドとテールの両方を選択してください。</string>
 	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いていて、デフォルトのポーズではメッシュが描画されていないか、ボーンが届きません。最初か最後の頂点へのマージは実行できます。</string>
+	<!-- 細分化モディファイアーがメッシュをそのままにした理由。%1$s は頂点数。 -->
+	<string name="notice_modifier_subdivide_too_many_vertices">メッシュの頂点数が%1$sを超えます。</string>
+	<string name="notice_modifier_subdivide_out_of_reach">異なるボーンにウェイト付けされた頂点を結ぶ辺でウェイトを計算できません。デフォルトのポーズでメッシュが描画されていないか、ボーンが届いていません。</string>
 	<plurals name="notice_edit_bone_children_moved">
 		<item quantity="other">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</item>
 	</plurals>

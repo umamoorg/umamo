@@ -68,6 +68,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.edit.boneDuplicateNeedsWhole" -> stringResource(Res.string.notice_edit_bone_duplicate_needs_whole)
 		"notice.edit.boneCopyNeedsWhole" -> stringResource(Res.string.notice_edit_bone_copy_needs_whole)
 		"notice.edit.skinWeightsDiffer" -> stringResource(Res.string.notice_edit_skin_weights_differ)
+		"notice.modifier.subdivide.tooManyVertices" -> stringResource(Res.string.notice_modifier_subdivide_too_many_vertices, arguments.firstOrNull().orEmpty())
+		"notice.modifier.subdivide.outOfReach" -> stringResource(Res.string.notice_modifier_subdivide_out_of_reach)
 		"notice.weights.groupNotDrawn" -> stringResource(Res.string.notice_weights_group_not_drawn, arguments.firstOrNull().orEmpty())
 		"notice.weights.groupOutOfReach" -> stringResource(Res.string.notice_weights_group_out_of_reach, arguments.firstOrNull().orEmpty())
 		"notice.bind.noMesh" -> countedText(Res.plurals.notice_bind_no_mesh, arguments)
