@@ -20,8 +20,11 @@ import org.umamo.ui.resources.status_bind_rotate
 import org.umamo.ui.resources.status_bind_scale
 import org.umamo.ui.resources.status_bind_visibility
 import org.umamo.ui.resources.status_select_mode
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_ART
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
 import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
+import org.umamo.ui.viewport.viewport2d.latticeRigSession
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.statusbar.STATUS_HINT_LIMIT
 import org.umamo.ui.workspace.statusbar.everyStatusHintFor
@@ -150,6 +153,21 @@ class StatusHintTableTest {
 		assertEquals(transforms + Res.string.status_bind_brush + Res.string.status_select_mode, editHints.map { hint -> hint.label })
 		assertEquals(transforms + Res.string.status_bind_insert_key + Res.string.status_bind_edit_mode + Res.string.status_select_mode, poseHints.map { hint -> hint.label })
 		assertEquals(2, poseHints.single { hint -> hint.label == Res.string.status_bind_insert_key }.chords.size, "I and K, one entry")
+	}
+
+	/** Over a UV editor the brush is suggested while meshes are edited, and not over a lattice, which takes a brush in a viewport alone. */
+	@Test
+	fun aBrushIsSuggestedOverAUvEditorForMeshesAlone() {
+		for ((target, suggestedOver) in listOf(SelectionTarget.Drawable(LATTICE_RIG_ART) to setOf(SpaceKind.Viewport2D, SpaceKind.UvEditor), SelectionTarget.Deformer(LATTICE_RIG_BODY) to setOf(SpaceKind.Viewport2D))) {
+			val session = latticeRigSession(listOf(target))
+			session.setMode(EditorMode.Edit)
+			val commands = everyCommandTable(session)
+
+			for (kind in SpaceKind.entries) {
+				val suggested = statusHintsFor(commands, defaultKeymap(), kind).map { hint -> hint.label }
+				assertEquals(kind in suggestedOver, Res.string.status_bind_brush in suggested, "$target over $kind")
+			}
+		}
 	}
 
 	/**

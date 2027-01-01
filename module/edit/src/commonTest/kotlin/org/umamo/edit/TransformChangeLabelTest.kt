@@ -80,10 +80,14 @@ class TransformChangeLabelTest {
 	/** The UV editor's slide is unimplemented and maps to the move label. */
 	@Test
 	fun uvTransformLabelsPerOperator() {
-		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.Grab).labelKey)
-		assertEquals("change.uv.scale", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.Scale).labelKey)
-		assertEquals("change.uv.rotate", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.Rotate).labelKey)
-		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.VertexSlide).labelKey)
+		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, ElementEditKind.Grab).labelKey)
+		assertEquals("change.uv.scale", MeshChange.TransformUvs(vertexIndices, ElementEditKind.Scale).labelKey)
+		assertEquals("change.uv.rotate", MeshChange.TransformUvs(vertexIndices, ElementEditKind.Rotate).labelKey)
+		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, ElementEditKind.VertexSlide).labelKey)
+		assertEquals("change.uv.grabBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.GrabBrush).labelKey)
+		assertEquals("change.uv.pushBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.PushBrush).labelKey)
+		assertEquals("change.uv.relaxBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.RelaxBrush).labelKey)
+		assertEquals("change.uv.pinchBrush", MeshChange.TransformUvs(vertexIndices, ElementEditKind.PinchBrush).labelKey)
 	}
 
 	/** No two domains share a key for the same operator. */
@@ -94,7 +98,7 @@ class TransformChangeLabelTest {
 				setOf(
 					MeshChange.TransformVertices(vertexIndices, kind.editKind).labelKey,
 					MeshChange.TransformObjects(drawableIds, kind).labelKey,
-					MeshChange.TransformUvs(vertexIndices, kind).labelKey,
+					MeshChange.TransformUvs(vertexIndices, kind.editKind).labelKey,
 				)
 			assertEquals(3, keys.size, "$kind produced a shared label key across domains: $keys")
 		}
@@ -113,7 +117,7 @@ class TransformChangeLabelTest {
 		for (kind in MeshOperatorKind.entries) {
 			assertTrue(MeshChange.TransformVertices(vertexIndices, kind.editKind).undoability == Undoability.Undoable, "$kind vertices")
 			assertTrue(MeshChange.TransformObjects(drawableIds, kind).undoability == Undoability.Undoable, "$kind drawables")
-			assertTrue(MeshChange.TransformUvs(vertexIndices, kind).undoability == Undoability.Undoable, "$kind uvs")
+			assertTrue(MeshChange.TransformUvs(vertexIndices, kind.editKind).undoability == Undoability.Undoable, "$kind uvs")
 		}
 	}
 }

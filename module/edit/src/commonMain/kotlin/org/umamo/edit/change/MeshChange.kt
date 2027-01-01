@@ -108,21 +108,34 @@ sealed interface MeshChange : Change {
 	 * Transforms mesh vertices' texture UVs across one or more drawables as one undo step.
 	 *
 	 * @property Map<DrawableId, List<Int>> vertexIndicesByDrawable The edited vertex indices per drawable.
-	 * @property MeshOperatorKind           kind                    The operator kind selecting the history label.
+	 * @property ElementEditKind            kind                    The edit kind selecting the history label.
 	 */
 	data class TransformUvs(
 		val vertexIndicesByDrawable: Map<DrawableId, List<Int>>,
-		val kind: MeshOperatorKind,
+		val kind: ElementEditKind,
 	) : MeshChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// Slide and envelope kinds are unsupported in the UV editor and map to move.
-				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> "change.uv.move"
+				// The UV editor has no Vertex Slide, To Shape, or resets; label them as a plain move if passed.
+				ElementEditKind.Grab,
+				ElementEditKind.VertexSlide,
+				ElementEditKind.ToShape,
+				ElementEditKind.ResetToDefault,
+				ElementEditKind.ResetToUvShape,
+				-> "change.uv.move"
 
-				MeshOperatorKind.Scale -> "change.uv.scale"
+				ElementEditKind.Scale -> "change.uv.scale"
 
-				MeshOperatorKind.Rotate -> "change.uv.rotate"
+				ElementEditKind.Rotate -> "change.uv.rotate"
+
+				ElementEditKind.GrabBrush -> "change.uv.grabBrush"
+
+				ElementEditKind.PushBrush -> "change.uv.pushBrush"
+
+				ElementEditKind.RelaxBrush -> "change.uv.relaxBrush"
+
+				ElementEditKind.PinchBrush -> "change.uv.pinchBrush"
 			}
 	}
 

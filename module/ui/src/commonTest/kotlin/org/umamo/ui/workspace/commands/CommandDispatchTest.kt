@@ -381,11 +381,14 @@ class CommandDispatchTest {
 		brush.handler.run(elsewhere)
 		assertEquals(ArmedBrush(BrushKind.Push, viewportArea), session.armedBrush.value)
 		assertEquals(listOf(false, true, true), listOf(button, elsewhere, null).map { argument -> brush.isOn(argument) })
+		brush.handler.run(button)
+		assertEquals(ArmedBrush(BrushKind.Push, uvArea, editsUvs = true), session.armedBrush.value)
+		assertEquals(listOf(true, false, true), listOf(button, elsewhere, null).map { argument -> brush.isOn(argument) })
 	}
 
-	/** Toggles each brush in the hovered viewport and ignores non-viewport spaces. */
+	/** Toggles each brush in the hovered viewport or UV editor and ignores the other spaces. */
 	@Test
-	fun aBrushIsArmedAndPutDownInTheViewportUnderThePointer() {
+	fun aBrushIsArmedAndPutDownInTheAreaUnderThePointer() {
 		for ((commandId, brush) in listOf("brush.grab" to BrushKind.Grab, "brush.push" to BrushKind.Push, "brush.relax" to BrushKind.Relax, "brush.pinch" to BrushKind.Pinch)) {
 			val session = session(EditorMode.Edit)
 			var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
@@ -396,11 +399,16 @@ class CommandDispatchTest {
 			assertEquals(ArmedBrush(brush, viewportArea), session.armedBrush.value)
 			assertEquals(true, command.isOn(), commandId)
 
-			for (elsewhere in listOf(HoveredSurface(uvArea, SpaceKind.UvEditor), HoveredSurface(sheetArea, SpaceKind.KeyformSheet))) {
-				hovered = elsewhere
-				command.handler.run(null)
-				assertEquals(ArmedBrush(brush, viewportArea), session.armedBrush.value, "over ${elsewhere.kind}")
-			}
+			hovered = HoveredSurface(sheetArea, SpaceKind.KeyformSheet)
+			command.handler.run(null)
+			assertEquals(ArmedBrush(brush, viewportArea), session.armedBrush.value, "$commandId over the keyform sheet")
+
+			hovered = HoveredSurface(uvArea, SpaceKind.UvEditor)
+			command.handler.run(null)
+			assertEquals(ArmedBrush(brush, uvArea, editsUvs = true), session.armedBrush.value, "$commandId moves to the UV editor")
+			assertEquals(true, command.isOn(), commandId)
+			command.handler.run(null)
+			assertNull(session.armedBrush.value, "$commandId run again there puts it down")
 
 			hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
 			command.handler.run(null)
@@ -436,7 +444,7 @@ class CommandDispatchTest {
 		assertEquals(false, sharp.isOn(), "read for the brush in hand")
 	}
 
-	/** The last brush defaults to Grab; invoking it arms the last-used brush, disarms the active brush, or moves it to another viewport. */
+	/** The last brush defaults to Grab; invoking it arms the last-used brush, disarms the active brush, or moves it to another area. */
 	@Test
 	fun theLastBrushIsArmedPutDownAndMoved() {
 		val session = session(EditorMode.Edit)
@@ -462,22 +470,28 @@ class CommandDispatchTest {
 
 		hovered = HoveredSurface(uvArea, SpaceKind.UvEditor)
 		last.handler.run(null)
-		assertNull(session.armedBrush.value, "over the UV editor")
+		assertEquals(ArmedBrush(BrushKind.Relax, uvArea, editsUvs = true), session.armedBrush.value)
 	}
 
-	/** The brush pie opens only over a viewport. */
+	/** The brush pie opens where one of its brushes would arm: over a viewport, and over a UV editor while meshes are edited. */
 	@Test
-	fun theBrushPieOpensOverAViewport() {
-		val session = session(EditorMode.Edit)
-		var hovered = HoveredSurface(uvArea, SpaceKind.UvEditor)
-		val pie = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == "brush.pie" }
+	fun theBrushPieOpensWhereABrushWouldArm() {
+		val viewport = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		val uvEditor = HoveredSurface(uvArea, SpaceKind.UvEditor)
+		val sheet = HoveredSurface(sheetArea, SpaceKind.KeyformSheet)
 
-		pie.handler.run(null)
-		assertNull(session.activePieMenu.value)
+		for ((target, opensOver) in listOf(SelectionTarget.Drawable(LATTICE_RIG_ART) to setOf(viewport, uvEditor), SelectionTarget.Deformer(LATTICE_RIG_BODY) to setOf(viewport))) {
+			for (hovered in listOf(viewport, uvEditor, sheet)) {
+				val session = latticeRigSession(listOf(target))
+				session.setMode(EditorMode.Edit)
+				val commands = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session))
 
-		hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
-		pie.handler.run(null)
-		assertEquals(PieMenuKind.Brush, session.activePieMenu.value)
+				commands.run("brush.pie")
+				assertEquals(if (hovered in opensOver) PieMenuKind.Brush else null, session.activePieMenu.value, "$target over ${hovered.kind}")
+				commands.run("brush.grab")
+				assertEquals(hovered in opensOver, session.armedBrush.value != null, "$target over ${hovered.kind}: a brush arms just where the pie opens")
+			}
+		}
 	}
 
 	/** Brush commands are available for meshes and lattices, and disabled in Object mode, for bones, or with no open document. */
@@ -507,6 +521,31 @@ class CommandDispatchTest {
 		assertFalse(applies(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
 		assertFalse(applies(EditorMode.Pose, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
 		assertFalse(apply(null))
+	}
+
+	/** A UV editor's brush buttons are live in Edit mode over meshes alone, where a viewport's are live over lattices as well. */
+	@Test
+	fun theUvEditorsBrushButtonsNeedMeshes() {
+		val viewportButton = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		val uvButton = HoveredSurface(uvArea, SpaceKind.UvEditor)
+		val cases =
+			listOf(
+				Triple(EditorMode.Edit, SelectionTarget.Drawable(LATTICE_RIG_ART), true to true),
+				Triple(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_BODY), true to false),
+				Triple(EditorMode.Pose, SelectionTarget.Deformer(LATTICE_RIG_BODY), true to false),
+				Triple(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_TURN), false to false),
+				Triple(EditorMode.Object, SelectionTarget.Drawable(LATTICE_RIG_ART), false to false),
+			)
+
+		for ((mode, selected, expected) in cases) {
+			val session = latticeRigSession(listOf(selected))
+			session.setMode(mode)
+			assertEquals(mode, session.mode.value, "fixture: the mode is entered")
+
+			for (command in brushCommands(session, routing(null), bundledBrushSettings(), SessionAvailability(session)).filter { command -> command.group == CommandFamily.Brush }) {
+				assertEquals(expected, command.isAvailable(viewportButton) to command.isAvailable(uvButton), "${command.id} in $mode mode over $selected")
+			}
+		}
 	}
 
 	/** Grow and Shrink adjust the circle select radius by one step only while circle select is armed. */

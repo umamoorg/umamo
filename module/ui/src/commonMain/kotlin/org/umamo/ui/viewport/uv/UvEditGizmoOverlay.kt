@@ -32,22 +32,25 @@ import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.LocalBrushSettings
+import org.umamo.ui.viewport.gizmo.BrushStrokeController
+import org.umamo.ui.viewport.gizmo.BrushStrokeEffects
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
 import org.umamo.ui.viewport.gizmo.meshMarquee
+import org.umamo.ui.viewport.rememberShownBrush
 
 /*
  * UV editor Edit-mode gizmo overlay wiring: state collection, guards, effect ordering, and chrome layer.
  * The wireframe itself is rendered by the render service from UvSceneOverlay.kt.
- * Parts: UvModalTransform.kt, UvEditModalTransform.kt, UvEditGizmoRequests.kt,
+ * Parts: UvModalTransform.kt, UvEditModalTransform.kt, UvBrushTarget.kt, UvEditGizmoRequests.kt,
  * UvEditGizmoPointerInput.kt, UvEditGizmoSelection.kt, UvEditGizmoDraw.kt.
  */
 
 /**
  * The UV editor's Edit-mode gizmo overlay over the texture underlay (an atlas page or source layer):
- * handles idle element selection and modal G / S / R over texture coordinates.
+ * handles idle element selection, modal G / S / R, and brush strokes over texture coordinates.
  * Self-gates to Edit mode with a camera, complementing [UvObjectGizmoOverlay].
  *
  * @param String                       areaId                         The UV editor area this overlay covers.
@@ -79,6 +82,7 @@ internal fun UvEditGizmoOverlay(
 	val mode by session.mode.collectAsState()
 	val activeOperator by session.activeUvOperator.collectAsState()
 	val activeSelectTool by session.activeSelectTool.collectAsState()
+	val armedBrush by session.armedBrush.collectAsState()
 	// Held as State, not read here: the chrome reads them only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val proportionalEditState = session.proportionalEdit.collectAsState()
@@ -110,7 +114,7 @@ internal fun UvEditGizmoOverlay(
 
 	if (geometries.isEmpty()) {
 		// Drop latches or armed tools when nothing is editable so pan and zoom stay unlocked.
-		LaunchedEffect(activeOperator, activeSelectTool) {
+		LaunchedEffect(activeOperator, activeSelectTool, armedBrush) {
 			dropUvEditLatchesWithNothingToEdit(areaId, session)
 		}
 
@@ -139,6 +143,22 @@ internal fun UvEditGizmoOverlay(
 	// The drive's worker, alive exactly as long as the transform: each pointer event submits a drive and the
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
+
+	// The area's brush strokes, with a drive worker of their own.
+	val brushStroke =
+		remember(areaId) {
+			val target =
+				UvBrushTarget(
+					session = session,
+					shownGeometries = { liveGeometries.value },
+					shownFrame = { liveFrame.value },
+					renderSync = { liveRenderSync.value },
+				)
+
+			BrushStrokeController(areaId, session, brushSettings, target)
+		}
+	val shownBrush = rememberShownBrush(session, areaId)
+	BrushStrokeEffects(session, brushStroke, shownBrush)
 
 	// On unmount mid-gesture, dispose cancels the latch effect without running its teardown; abandon here
 	// so the renderer does not stay on an uncommitted preview and no stale latch or gesture flag remains.
@@ -222,12 +242,12 @@ internal fun UvEditGizmoOverlay(
 					.fillMaxSize()
 					.graphicsLayer()
 					.pointerInput(areaId) {
-						uvEditGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, liveCamera, liveSize)
+						uvEditGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, brushStroke, liveCamera, liveSize)
 					}
-					// Hide the OS cursor while this area owns a modal transform or armed select tool.
+					// Hide the OS cursor while this area owns a modal transform or an armed select tool or brush.
 					// Placed after pointerInput so toggling the modifier does not re-route Compose's hit path.
 					.then(
-						if (activeOperator?.areaId == areaId || ownedSelectTool != null) {
+						if (activeOperator?.areaId == areaId || ownedSelectTool != null || shownBrush != null) {
 							Modifier.pointerHoverIcon(hiddenPointerIcon(), overrideDescendants = true)
 						} else {
 							Modifier
@@ -238,6 +258,9 @@ internal fun UvEditGizmoOverlay(
 				marquee = marquee,
 				gesture = gesture,
 				ownedSelectTool = ownedSelectTool,
+				shownBrush = shownBrush,
+				brushStroke = brushStroke,
+				brushSettings = brushSettings,
 				hudOperator = activeOperator,
 				axisConstraint = axisConstraintState,
 				proportionalEdit = proportionalEditState,

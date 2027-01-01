@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -17,6 +18,7 @@ import org.umamo.edit.UvMirrorRequest
 import org.umamo.edit.UvSnapKind
 import org.umamo.edit.UvSnapRequest
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginUvOperator
 import org.umamo.edit.transform.snapToGrid
 import org.umamo.ui.viewport.GridConfig
@@ -250,6 +252,22 @@ class UvEditGizmoRequestsTest {
 		dropUvEditLatchesWithNothingToEdit(LEFT_AREA, session)
 
 		assertNull(session.activeSelectTool.value)
+		assertEquals("notice.uv.noEditableGeometry", session.notice.value?.messageKey)
+	}
+
+	/** A brush armed in an area whose surface holds nothing to brush is put down the same way. */
+	@Test
+	fun aBrushWithNothingToEditIsDroppedWithTheNotice() {
+		val session = uvEditSession()
+		session.beginBrush(BrushKind.Grab, LEFT_AREA, editsUvs = true)
+		assertNotNull(session.armedBrush.value, "the brush is armed")
+
+		dropUvEditLatchesWithNothingToEdit(RIGHT_AREA, session)
+		assertNotNull(session.armedBrush.value, "another area's brush is left alone")
+		assertNull(session.notice.value)
+
+		dropUvEditLatchesWithNothingToEdit(LEFT_AREA, session)
+		assertNull(session.armedBrush.value)
 		assertEquals("notice.uv.noEditableGeometry", session.notice.value?.messageKey)
 	}
 

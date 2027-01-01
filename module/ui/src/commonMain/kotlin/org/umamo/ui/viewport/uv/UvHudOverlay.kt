@@ -10,16 +10,18 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.ActiveMeshInfoLabel
+import org.umamo.ui.viewport.BrushBadge
 import org.umamo.ui.viewport.CircleSelectBadge
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ModalOperatorBadge
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportZoomBadge
+import org.umamo.ui.viewport.rememberShownBrush
 import kotlin.math.roundToInt
 
 /**
  * The UV editor's HUD layer, the sibling assembly of [org.umamo.ui.viewport.viewport2d.ViewportHudOverlay]: the
- * modal-operator and Circle-select status badges, the active-mesh info chip, and the zoom readout.  Draw-only: it
+ * modal-operator, Circle-select, and brush status badges, the active-mesh info chip, and the zoom readout.  Draw-only: it
  * installs no pointer input, so the host mounts it last and nothing below loses a gesture.
  *
  * The operator badge's proportional segment reads the UV editor's texel radius, not the session's world radius; the
@@ -61,6 +63,7 @@ internal fun UvHudOverlay(
 	}
 
 	CircleSelectBadge(session = session, areaId = areaId, modifier = modifier)
+	rememberShownBrush(session, areaId)?.let { brush -> BrushBadge(brush = brush, modifier = modifier) }
 
 	// The info chips are what the area's General Information overlay toggle covers; the badges above are
 	// feedback and always show.

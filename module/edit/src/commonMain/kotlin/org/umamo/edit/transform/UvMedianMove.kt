@@ -1,7 +1,7 @@
 package org.umamo.edit.transform
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.ElementEditKind
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitMeshUvs
 import org.umamo.edit.mesh.withMeshUvs
@@ -130,7 +130,7 @@ fun EditorSession.moveUvMedianAdjustable(move: UvMedianMove, axis: TexelAxis, te
 		}
 	}
 
-	commitMeshUvs(MeshChange.TransformUvs(movedIndicesByDrawable, MeshOperatorKind.Grab), landing)
+	commitMeshUvs(MeshChange.TransformUvs(movedIndicesByDrawable, ElementEditKind.Grab), landing)
 
 	// A commit that recorded nothing has no step of its own for the strip to amend.
 	if (model.value === modelBefore) {

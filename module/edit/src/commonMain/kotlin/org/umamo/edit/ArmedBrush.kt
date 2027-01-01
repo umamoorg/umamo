@@ -43,10 +43,12 @@ val BrushKind.worksInPlace: Boolean
 		}
 
 /**
- * A brush armed in a specific viewport.  Unlike [ActiveSelectTool], it stays armed after another tool runs and after
+ * A brush armed in one viewport or UV editor.  Unlike [ActiveSelectTool], it stays armed after another tool runs and after
  * an undo.
  *
- * @property BrushKind brush  The armed brush kind.
- * @property String    areaId The area id of the viewport where this brush is active.
+ * @property BrushKind brush    The armed brush kind.
+ * @property String    areaId   The area where this brush is active.
+ * @property Boolean   editsUvs Whether the area is a UV editor, where the brush moves meshes' UVs instead of the points of
+ *                              meshes and lattices.
  */
-data class ArmedBrush(val brush: BrushKind, val areaId: String)
+data class ArmedBrush(val brush: BrushKind, val areaId: String, val editsUvs: Boolean = false)

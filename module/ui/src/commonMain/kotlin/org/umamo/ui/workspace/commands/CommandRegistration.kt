@@ -109,10 +109,16 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies when editing mesh or lattice elements (excluding bones). */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
 
-	/** Applies when the current mode and selection accept a brush ([takesBrush]). */
+	/** Applies when the current mode and selection accept a brush ([takesBrush]), if only in a viewport. */
 	val takesBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value) } == true }
 
-	/** Applies while a brush is armed in any viewport. */
+	/** Applies when the current mode and selection accept a brush in a UV editor as well. */
+	val takesUvBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value, editsUvs = true) } == true }
+
+	/** Applies to a toolbar button wherever brushes work: everywhere but a UV editor over a selection with no UVs to brush. */
+	val brushesWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || takesUvBrush.isAvailable() }
+
+	/** Applies while a brush is armed in any viewport or UV editor. */
 	val brushArmed = CommandAvailability { session?.armedBrush?.value != null }
 
 	/** Applies in Edit mode over meshes, whose vertices have UVs. */

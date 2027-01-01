@@ -18,17 +18,17 @@ import org.umamo.ui.workspace.hostsOperationStrip
  */
 
 /**
- * Where a modal transform (Grab / Scale / Rotate) runs: a UV editor or a 2D viewport.
+ * Where a modal transform (Grab / Scale / Rotate) runs or a brush is armed: a UV editor or a 2D viewport.
  *
  * @property String areaId The area the gesture belongs to; only that area's overlay drives it.
  */
 internal sealed interface TransformTarget {
 	val areaId: String
 
-	/** A hovered UV editor: the gesture transforms texture coordinates. */
+	/** A hovered UV editor: the gesture edits texture coordinates. */
 	data class Uv(override val areaId: String) : TransformTarget
 
-	/** The pointer's 2D viewport: the gesture transforms geometry, in whichever mode is active. */
+	/** The pointer's 2D viewport: the gesture edits geometry, in whichever mode is active. */
 	data class Viewport(override val areaId: String) : TransformTarget
 }
 
@@ -138,7 +138,7 @@ internal class CommandRouting(
 	fun framedViewportArea(): String? = viewportArea() ?: lastTouchedViewport()?.areaId
 
 	/**
-	 * Returns where a modal Grab, Scale, or Rotate runs.
+	 * Returns where a modal Grab, Scale, or Rotate runs, or a brush is armed.
 	 *
 	 * @return TransformTarget? The hovered transform-capable surface, or null.
 	 * @warning Neither branch falls back to the other; a hovered UV editor resolves to

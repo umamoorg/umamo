@@ -10,6 +10,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.UvSnapKind
 import org.umamo.edit.transform.UvEditFrame
+import org.umamo.edit.transform.brushArmedIn
 import org.umamo.edit.transform.mirrorSelectedUvs
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.viewport.GridConfig
@@ -102,8 +103,8 @@ private fun UvSnapKind.readsShownMeshes(): Boolean =
 	}
 
 /**
- * Drops a UV operator latched in [areaId], or a select tool armed there, while the area's surface holds none
- * of the edit's meshes, with the notice the requests answer with.  The overlay parts that would resolve either
+ * Drops a UV operator latched in [areaId], or a select tool or brush armed there, while the area's surface holds none
+ * of the edit's meshes, with the notice the requests answer with.  The overlay parts that would resolve them
  * are not mounted over such a surface, so left in place they would hold the area's pan and zoom off until
  * Escape.
  *
@@ -117,8 +118,9 @@ internal fun dropUvEditLatchesWithNothingToEdit(areaId: String, session: EditorS
 
 	val operatorHere = session.activeUvOperator.value?.areaId == areaId
 	val toolHere = session.activeSelectTool.value?.areaId == areaId
+	val brushHere = session.brushArmedIn(areaId)
 
-	if (!operatorHere && !toolHere) {
+	if (!operatorHere && !toolHere && !brushHere) {
 		return
 	}
 
@@ -128,6 +130,10 @@ internal fun dropUvEditLatchesWithNothingToEdit(areaId: String, session: EditorS
 
 	if (toolHere) {
 		session.clearSelectTool()
+	}
+
+	if (brushHere) {
+		session.clearBrush()
 	}
 
 	session.emitNotice("notice.uv.noEditableGeometry", NoticePlacement.NearCursor)

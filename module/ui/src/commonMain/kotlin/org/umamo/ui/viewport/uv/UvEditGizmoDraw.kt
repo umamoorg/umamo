@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.BrushKind
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.TransformAxisConstraint
@@ -14,13 +15,16 @@ import org.umamo.render.ViewportCamera
 import org.umamo.ui.theme.LocalUmamoCursors
 import org.umamo.ui.theme.SelectionOverlayStyle
 import org.umamo.ui.theme.drawRubberBand
+import org.umamo.ui.viewport.BrushSettingsStore
+import org.umamo.ui.viewport.gizmo.BrushStrokeController
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.ModalGestureState
+import org.umamo.ui.viewport.gizmo.drawBrushAffordance
 import org.umamo.ui.viewport.gizmo.drawOwnedModalTransformHud
 import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
 
 /**
- * Draws the UV Edit overlay's gesture chrome: the rubber band, the armed select tool's affordance, and the
+ * Draws the UV Edit overlay's gesture chrome: the rubber band, the armed select tool's or brush's affordance, and the
  * modal HUD with its proportional ring.  Everything gesture-live is read here, in the draw phase, never
  * while the overlay composes, so a pointer move or a mid-gesture change redraws this layer without
  * recomposing anything.
@@ -28,6 +32,9 @@ import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
  * @param MarqueeSelectController<MeshSelection>       marquee          The area's box / circle machinery.
  * @param ModalGestureState<UvEditGesture, FloatArray> gesture          The area's modal gesture state.
  * @param ActiveSelectTool?                            ownedSelectTool  The select tool armed in this area, or null.
+ * @param BrushKind?                                   shownBrush       The brush this area shows at the pointer, or null.
+ * @param BrushStrokeController                        brushStroke      The area's brush strokes.
+ * @param BrushSettingsStore                           brushSettings    The application's brush settings, for the ring's size and strength.
  * @param ActiveOperator?                              hudOperator      The latched UV operator, whichever area owns it.
  * @param State                                        axisConstraint   The session's axis constraint.
  * @param State                                        proportionalEdit The session's proportional editing state.
@@ -40,6 +47,9 @@ internal fun DrawScope.drawUvEditGizmoChrome(
 	marquee: MarqueeSelectController<MeshSelection>,
 	gesture: ModalGestureState<UvEditGesture, FloatArray>,
 	ownedSelectTool: ActiveSelectTool?,
+	shownBrush: BrushKind?,
+	brushStroke: BrushStrokeController<*, *>,
+	brushSettings: BrushSettingsStore,
 	hudOperator: ActiveOperator?,
 	axisConstraint: State<TransformAxisConstraint?>,
 	proportionalEdit: State<ProportionalEditState?>,
@@ -59,6 +69,10 @@ internal fun DrawScope.drawUvEditGizmoChrome(
 		style = style,
 		crosshairCursor = LocalUmamoCursors.crosshair,
 	)
+
+	if (shownBrush != null) {
+		drawBrushAffordance(brushSettings[shownBrush], brushStroke.isRunning, gesture, style, LocalUmamoCursors.crosshair)
+	}
 
 	// Only the initiating area owns the capture and draws the modal transform HUD.
 	drawOwnedModalTransformHud(

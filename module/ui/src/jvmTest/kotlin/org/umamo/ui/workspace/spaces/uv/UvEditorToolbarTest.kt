@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.getString
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.ArmedBrush
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
@@ -27,6 +29,7 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.cmd_brush_grab
 import org.umamo.ui.resources.cmd_mesh_circle_select
 import org.umamo.ui.resources.cmd_mesh_grab
 import org.umamo.ui.sidebar.ProvideSidebarLocals
@@ -148,6 +151,29 @@ class UvEditorToolbarTest {
 
 			assertEquals(ActiveOperator(MeshOperatorKind.Grab, UV_AREA), session.activeUvOperator.value)
 			assertNull(session.activeMeshOperator.value)
+		}
+
+	/** A brush armed from its button edits the UVs of this area, whose wheel then sizes the brush while the middle button still pans. */
+	@Test
+	fun aBrushArmedFromItsButtonKeepsTheWheel() =
+		runComposeUiTest {
+			val grabBrush = getString(Res.string.cmd_brush_grab)
+			val session = uvEditSession()
+			val service = StubPuppetViewportService()
+			mountUvEditor(session, service = service)
+
+			onNodeWithContentDescription(grabBrush).performClick()
+			waitForIdle()
+			assertEquals(ArmedBrush(BrushKind.Grab, UV_AREA, editsUvs = true), session.armedBrush.value)
+			turnTheWheelAndPanAt(OPEN_SURFACE)
+			assertTrue(service.zoomRequests.isEmpty(), "the wheel does not zoom")
+			assertTrue(service.panRequests.isNotEmpty(), "the middle drag pans")
+
+			onNodeWithContentDescription(grabBrush).performClick()
+			waitForIdle()
+			assertNull(session.armedBrush.value)
+			turnTheWheelAndPanAt(OPEN_SURFACE)
+			assertEquals(listOf(UV_AREA), service.zoomRequests, "with the brush down it zooms again")
 		}
 
 	/** A wheel turn or a middle drag on the toolbar, its gaps included, never moves the view; one beside it does. */

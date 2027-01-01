@@ -7,8 +7,10 @@ import org.umamo.render.PuppetTextures
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.atlasBindingFor
+import org.umamo.runtime.model.meshOf
 
 /**
  * Finds the shape that Relax's Geometry method follows for one mesh or lattice in the 2D viewport.  Only its proportions
@@ -29,6 +31,18 @@ internal fun relaxFollowedShape(model: PuppetModel, geometry: OwnerWorldGeometry
 		is LatticeWorldGeometry -> defaultLatticeWorld(model, geometry, stage)
 		is BoneWorldGeometry -> null
 	}
+
+/**
+ * Finds the shape that Relax's Geometry method follows for a mesh's UVs in the UV editor: the mesh itself at rest.  Only its
+ * proportions count, as for [relaxFollowedShape].
+ *
+ * @param PuppetModel model      The model at the press.
+ * @param DrawableId  drawableId The mesh's drawable.
+ * @return FloatArray? The points, interleaved, or null for a drawable without a mesh.
+ */
+internal fun relaxFollowedMesh(model: PuppetModel, drawableId: DrawableId): FloatArray? =
+	// A mesh that is not drawn, as under a hidden deformer, still has a shape of its own.
+	captureDrawableWorld(model, emptyMap(), drawableId)?.world ?: model.meshOf(drawableId)?.positions
 
 /**
  * Measures a mesh's UVs in pixels of the art they cut out.  A width and a height of 1 are rarely as many pixels, so the UVs

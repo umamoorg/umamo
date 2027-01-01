@@ -129,14 +129,15 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 /**
  * Latches a modal UV operator for the initiating UV editor's overlay.  Edit mode transforms selected texture
  * coordinates and Object mode transforms selected drawables' atlas placements; invalid requests refuse with a
- * near-cursor notice.  The overlay drops the latch if its active surface cannot serve the gesture.
+ * near-cursor notice.  The overlay drops the latch if its active surface cannot serve the gesture.  No-ops while a brush
+ * is armed in that UV editor.
  *
  * @param MeshOperatorKind kind   The operator to begin (Grab / Scale / Rotate).
  * @param String           areaId The initiating UV editor's area id (only its overlay drives the gesture).
  */
 fun EditorSession.beginUvOperator(kind: MeshOperatorKind, areaId: String) {
 	// Vertex Slide is rest-geometry math, with no meaning over texture coordinates, and an envelope has none there either.
-	if (kind == MeshOperatorKind.VertexSlide || kind.scalesEnvelope) {
+	if (kind == MeshOperatorKind.VertexSlide || kind.scalesEnvelope || brushArmedIn(areaId)) {
 		return
 	}
 
@@ -253,37 +254,39 @@ fun EditorSession.putDownSelectTool() {
 
 /**
  * Arms [brush] in [areaId], replacing any previously armed brush.  No-ops when the current selection does not support
- * brushes ([takesBrush]).
+ * brushes there ([takesBrush]).
  *
- * @param BrushKind brush  The brush to arm.
- * @param String    areaId The arming viewport's area id (only its overlay paints).
+ * @param BrushKind brush    The brush to arm.
+ * @param String    areaId   The arming area's id (only its overlay paints).
+ * @param Boolean   editsUvs Whether the area is a UV editor.
  */
-fun EditorSession.beginBrush(brush: BrushKind, areaId: String) {
-	if (!mode.value.takesBrush(meshSelection.value)) {
+fun EditorSession.beginBrush(brush: BrushKind, areaId: String, editsUvs: Boolean = false) {
+	if (!mode.value.takesBrush(meshSelection.value, editsUvs)) {
 		return
 	}
 
-	latches.armBrush(brush, areaId)
+	latches.armBrush(ArmedBrush(brush, areaId, editsUvs))
 }
 
 /**
  * Arms [brush] in [areaId], or disarms it if already armed there.
  *
- * @param BrushKind brush  The brush.
- * @param String    areaId The viewport the pointer is over.
+ * @param BrushKind brush    The brush.
+ * @param String    areaId   The viewport or UV editor area the pointer is over.
+ * @param Boolean   editsUvs Whether the area is a UV editor.
  */
-fun EditorSession.toggleBrush(brush: BrushKind, areaId: String) {
-	if (armedBrush.value == ArmedBrush(brush, areaId)) {
+fun EditorSession.toggleBrush(brush: BrushKind, areaId: String, editsUvs: Boolean = false) {
+	if (armedBrush.value == ArmedBrush(brush, areaId, editsUvs)) {
 		clearBrush()
 	} else {
-		beginBrush(brush, areaId)
+		beginBrush(brush, areaId, editsUvs)
 	}
 }
 
 /**
- * Whether a brush is armed in [areaId], suppressing transform operators and edits that start one in that viewport.
+ * Whether a brush is armed in [areaId], suppressing transform operators and edits that start one in that area.
  *
- * @param String areaId The viewport's area id.
- * @return Boolean True when a brush is armed in that viewport.
+ * @param String areaId The viewport or UV editor area.
+ * @return Boolean True when a brush is armed there.
  */
 fun EditorSession.brushArmedIn(areaId: String): Boolean = armedBrush.value?.areaId == areaId

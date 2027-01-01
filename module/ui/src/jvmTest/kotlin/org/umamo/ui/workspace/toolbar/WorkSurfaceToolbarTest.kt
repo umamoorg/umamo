@@ -38,6 +38,7 @@ import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.uv.uvEditSession
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_ART
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
 import org.umamo.ui.viewport.viewport2d.latticeRigSession
 import org.umamo.ui.workspace.ChromeVisibility
@@ -187,20 +188,25 @@ class WorkSurfaceToolbarTest {
 			onNodeWithContentDescription("Grab Vertices").assertIsEnabled()
 		}
 
-	/** Over texture coordinates every tool has its button, and the brushes, which do not paint there, are grayed. */
+	/** Over texture coordinates the brushes are live while a mesh is edited, and grayed over a lattice, which has none. */
 	@Test
-	fun theUvEditorsBrushesAreGrayed() =
+	fun theUvEditorsBrushesAreGrayedWithoutAMesh() =
 		runComposeUiTest {
-			mountToolbar(uvEditSession(), listOf(UV_EDITOR))
+			val session = latticeRigSession(listOf(SelectionTarget.Drawable(LATTICE_RIG_ART)))
+			session.setMode(EditorMode.Edit)
+			mountToolbar(session, listOf(UV_EDITOR))
+			assertEquals(TOOLS, enabledTools())
 
-			for (tool in TOOLS) {
-				onNodeWithContentDescription(tool).assertExists()
+			runOnIdle { session.switchEditOwner(ElementOwner.Deformer(LATTICE_RIG_BODY)) }
+			waitForIdle()
+			assertEquals(listOf<ElementOwner>(ElementOwner.Deformer(LATTICE_RIG_BODY)), session.meshSelection.value.owners, "fixture: Edit mode has moved to a lattice")
+
+			for (brush in TOOLS.drop(5)) {
+				onNodeWithContentDescription(brush).assertIsNotEnabled()
 			}
-
-			assertEquals(TOOLS.take(5), enabledTools(), "the select tools and the transforms")
 		}
 
-	/** The UV editor offers the transforms and the select tools in Object and Edit mode, and nothing in Pose mode. */
+	/** The UV editor offers every tool in Edit mode, all but the brushes in Object mode, and nothing in Pose mode. */
 	@Test
 	fun theUvEditorsToolsFollowTheMode() =
 		runComposeUiTest {
@@ -208,14 +214,14 @@ class WorkSurfaceToolbarTest {
 			mountToolbar(session, listOf(UV_EDITOR))
 			assertEquals(TOOLS.take(5), enabledTools())
 
+			runOnIdle { session.setMode(EditorMode.Edit) }
+			waitForIdle()
+			assertEquals(TOOLS, enabledTools())
+
 			runOnIdle { session.setMode(EditorMode.Pose) }
 			waitForIdle()
 			assertEquals(EditorMode.Pose, session.mode.value, "fixture: the session is in Pose mode")
 			assertEquals(emptyList(), enabledTools())
-
-			runOnIdle { session.setMode(EditorMode.Edit) }
-			waitForIdle()
-			assertEquals(TOOLS.take(5), enabledTools())
 		}
 
 	/** A transform over texture coordinates lights its button like one over the canvas. */
@@ -260,6 +266,10 @@ class WorkSurfaceToolbarTest {
 			onNode(hasContentDescription("Grab Brush") and hasAnyAncestor(hasTestTag(secondViewport.areaId))).performClick()
 			waitForIdle()
 			assertEquals(listOf(emptyList(), listOf("Grab Brush"), emptyList()), surfaces.map { surface -> litTools(surface) })
+
+			onNode(hasContentDescription("Grab Brush") and hasAnyAncestor(hasTestTag(UV_EDITOR.areaId))).performClick()
+			waitForIdle()
+			assertEquals(listOf(emptyList(), emptyList(), listOf("Grab Brush")), surfaces.map { surface -> litTools(surface) })
 		}
 
 	/** Every button runs its tool's command with the surface it belongs to. */
