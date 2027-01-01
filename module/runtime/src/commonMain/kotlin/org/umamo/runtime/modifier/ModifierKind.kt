@@ -4,14 +4,13 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableGeometry
 
 /**
- * A kind of modifier, registered in a [ModifierKindRegistry].  It works on one mesh at a time, whichever object holds
- * the modifier.
+ * Modifier implementation registered in a [ModifierKindRegistry].  Operates on one mesh at a time regardless of which
+ * object owns the modifier instance.
  *
- * @property ModifierKindId           id       The namespaced id that modifiers name it by.
- * @property Set<ModifierOwnerKind>   owners   The kinds of object it can be added to.
- * @property List<ModifierSetting<*>> settings The settings it reads, in the order they are shown.
- * @property Function                 modify   The modifier's work on one mesh.  It gives the same result for the same
- *                                             input, and may run on any thread.
+ * @property ModifierKindId           id       Namespaced identifier referenced by [ObjectModifier.kindId].
+ * @property Set<ModifierOwnerKind>   owners   Object kinds to which this modifier may be attached.
+ * @property List<ModifierSetting<*>> settings Setting schemas in display order.
+ * @property Function                 modify   Pure, thread-safe transformation applied to one mesh.
  */
 class ModifierKind(
 	val id: ModifierKindId,
@@ -20,7 +19,7 @@ class ModifierKind(
 	val modify: (ModifierInput) -> ModifierResult,
 )
 
-/** The kinds of object that can hold a modifier. */
+/** Object kinds that can own a modifier stack. */
 enum class ModifierOwnerKind {
 	Part,
 	Drawable,
@@ -29,14 +28,14 @@ enum class ModifierOwnerKind {
 }
 
 /**
- * What a modifier kind is given for one mesh.  The arrays in the geometry belong to the rigger's model: a kind replaces
- * them and never writes into them.
+ * Per-mesh input passed to a [ModifierKind].  Arrays in [geometry] belong to the authored model and must be treated as
+ * read-only; replace them instead of mutating in place.
  *
- * @property DrawableGeometry           geometry The mesh as the modifiers before this one left it.
- * @property Map<String, ModifierValue> settings The modifier's stored settings, read with [ModifierSetting.readFrom].
- * @property Function                   restsOf  Where each vertex of the mesh rests in a deformer's space, x then y, NaN
- *                                               for a vertex it cannot reach, or null when the default pose does not
- *                                               draw the mesh or the deformer.
+ * @property DrawableGeometry           geometry Mesh geometry produced by preceding modifiers (or the authored mesh).
+ * @property Map<String, ModifierValue> settings Stored settings map, read via [ModifierSetting.readFrom].
+ * @property Function                   restsOf  Returns interleaved `(x, y)` rest positions for each vertex in the
+ *                                               given deformer's space (NaN for unreachable vertices), or null if the
+ *                                               default pose does not draw the mesh or deformer.
  */
 class ModifierInput(
 	val geometry: DrawableGeometry,
@@ -44,22 +43,22 @@ class ModifierInput(
 	val restsOf: (DeformerId) -> FloatArray?,
 )
 
-/** What a modifier kind returns for one mesh. */
+/** Result returned by a [ModifierKind] for one mesh. */
 sealed interface ModifierResult {
 	/**
-	 * The mesh after the modifier.
+	 * Successful evaluation producing [geometry].
 	 *
-	 * The vertices it was given come first, in the same order, and added ones follow them.
+	 * Existing vertices must remain first and in their original order; newly added vertices follow them.
 	 *
-	 * @property DrawableGeometry geometry The new geometry, or the instance given when the modifier changes nothing.
+	 * @property DrawableGeometry geometry The resulting geometry, or the input instance when unchanged.
 	 */
 	class Modified(val geometry: DrawableGeometry) : ModifierResult
 
 	/**
-	 * The modifier cannot work on this mesh, which stays as it was.
+	 * Expected refusal indicating the modifier cannot apply to this mesh, which is left unchanged.
 	 *
-	 * @property String       messageKey The key of the message that says why.
-	 * @property List<String> arguments  The message's arguments, in placeholder order.
+	 * @property String       messageKey Localization key describing the reason.
+	 * @property List<String> arguments  Placeholder arguments in order.
 	 */
 	class Refused(val messageKey: String, val arguments: List<String> = emptyList()) : ModifierResult
 }

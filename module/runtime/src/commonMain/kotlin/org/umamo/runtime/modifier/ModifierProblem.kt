@@ -5,12 +5,12 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
 
 /**
- * A modifier that did nothing, to one mesh or at all.
+ * Diagnostic for a modifier that could not be applied to a mesh or at all.
  *
- * @property ModifierOwner         owner      The object that holds it.
- * @property ModifierId            modifierId The modifier, in that object's list.
- * @property DrawableId?           drawableId The mesh it did nothing to, or null when it was not run on any.
- * @property ModifierProblemReason reason     Why.
+ * @property ModifierOwner         owner      The object owning the modifier.
+ * @property ModifierId            modifierId The modifier's id within [owner]'s stack.
+ * @property DrawableId?           drawableId The affected drawable, or null if the modifier never ran on any mesh.
+ * @property ModifierProblemReason reason     The reason the modifier was skipped or rejected.
  */
 data class ModifierProblem(
 	val owner: ModifierOwner,
@@ -19,50 +19,50 @@ data class ModifierProblem(
 	val reason: ModifierProblemReason,
 )
 
-/** The object whose list a modifier is in. */
+/** Object owning a modifier stack. */
 sealed interface ModifierOwner {
 	/**
-	 * An organizational tree part.
+	 * A tree part.
 	 *
-	 * @property PartId id The part.
+	 * @property PartId id The part identifier.
 	 */
 	data class Part(val id: PartId) : ModifierOwner
 
 	/**
 	 * A drawable.
 	 *
-	 * @property DrawableId id The drawable.
+	 * @property DrawableId id The drawable identifier.
 	 */
 	data class Drawable(val id: DrawableId) : ModifierOwner
 
 	/**
-	 * A warp or a bone.
+	 * A warp or rotation deformer.
 	 *
-	 * @property DeformerId id The deformer.
+	 * @property DeformerId id The deformer identifier.
 	 */
 	data class Deformer(val id: DeformerId) : ModifierOwner
 }
 
-/** Why a modifier did nothing. */
+/** Reason a modifier did not apply. */
 sealed interface ModifierProblemReason {
-	/** No kind is registered under the modifier's kind id. */
+	/** No [ModifierKind] is registered for the modifier's [ModifierKindId]. */
 	data object UnknownKind : ModifierProblemReason
 
-	/** The kind cannot be used on the type of object that holds the modifier. */
+	/** The registered kind does not support the owning object's [ModifierOwnerKind]. */
 	data object OwnerNotAccepted : ModifierProblemReason
 
 	/**
-	 * The kind said it cannot work on the mesh.
+	 * The kind refused to run on the mesh.
 	 *
-	 * @property String       messageKey The key of the message that says why.
-	 * @property List<String> arguments  The message's arguments, in placeholder order.
+	 * @property String       messageKey Localization key describing the refusal.
+	 * @property List<String> arguments  Placeholder arguments in order.
 	 */
 	data class Refused(val messageKey: String, val arguments: List<String>) : ModifierProblemReason
 
 	/**
-	 * The kind has a bug: it threw, or returned geometry that cannot be used.
+	 * The kind threw an exception or returned invalid geometry.
 	 *
-	 * @property String detail What went wrong, for the log.
+	 * @property String detail Diagnostic detail for logging.
 	 */
 	data class Failed(val detail: String) : ModifierProblemReason
 }

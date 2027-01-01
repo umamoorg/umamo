@@ -1,13 +1,13 @@
 package org.umamo.runtime.model
 
 /**
- * A drawable's mesh and the data stored by its vertices: keyforms, blend shapes, and weights.  A change to which
- * vertices there are has to replace all four together.
+ * A drawable's mesh together with its per-vertex data (keyforms, blend shapes, and skin weights).  Any topology change
+ * must replace all four fields together.
  *
- * @property DrawableMesh                      mesh         The mesh.
- * @property KeyformGrid<MeshDeltaForm>?       geometryGrid The mesh's keyforms, or null when unkeyed.
- * @property List<BlendShapeBinding<MeshForm>> blendShapes  The mesh's blend shapes.
- * @property SkinBinding?                      skin         The mesh's weights, or null when it has none.
+ * @property DrawableMesh                      mesh         The base mesh.
+ * @property KeyformGrid<MeshDeltaForm>?       geometryGrid The mesh's keyform grid, or null when unkeyed.
+ * @property List<BlendShapeBinding<MeshForm>> blendShapes  The mesh's blend shape bindings.
+ * @property SkinBinding?                      skin         The mesh's skin binding, or null when unweighted.
  */
 data class DrawableGeometry(
 	val mesh: DrawableMesh,
@@ -17,16 +17,16 @@ data class DrawableGeometry(
 )
 
 /**
- * The drawable's mesh and the data stored by its vertices.
+ * Returns this drawable's mesh and per-vertex data.
  *
- * @return DrawableGeometry? The geometry, or null for a drawable with no mesh.
+ * @return DrawableGeometry? The geometry bundle, or null when the drawable has no mesh.
  */
 fun Drawable.geometry(): DrawableGeometry? = mesh?.let { ownMesh -> DrawableGeometry(ownMesh, geometryGrid, blendShapes, skin) }
 
 /**
- * This drawable with [geometry] in place of its own.
+ * Returns a copy of this drawable with its mesh and per-vertex data replaced by [geometry].
  *
- * @param DrawableGeometry geometry The new geometry.
- * @return Drawable The drawable.
+ * @param DrawableGeometry geometry The replacement geometry.
+ * @return Drawable The updated drawable.
  */
 fun Drawable.withGeometry(geometry: DrawableGeometry): Drawable = copy(mesh = geometry.mesh, geometryGrid = geometry.geometryGrid, blendShapes = geometry.blendShapes, skin = geometry.skin)

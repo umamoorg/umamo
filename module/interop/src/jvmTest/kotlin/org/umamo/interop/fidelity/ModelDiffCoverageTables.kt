@@ -79,7 +79,7 @@ private fun opacityTrack(): ChannelGrids =
 		mapOf(FormChannel.OPACITY to KeyformGrid(listOf(KeyformAxis(ParameterId("ParamX"), floatArrayOf(0f))), listOf(KeyformCell(intArrayOf(0), ChannelValue.Scalar(0.25f) as ChannelValue)))),
 	)
 
-/** A modifier list of one, for an edit that gives an object a modifier. */
+/** Returns a single-element modifier list for diff-coverage edits. */
 private fun oneModifier(): List<ObjectModifier> = listOf(ObjectModifier(ModifierId("modifier"), ModifierKindId("test.kind"), "Modifier"))
 
 /**

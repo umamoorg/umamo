@@ -4,18 +4,18 @@ import org.umamo.runtime.modifier.ModifierId
 import org.umamo.runtime.modifier.ModifierOwner
 import org.umamo.runtime.modifier.ModifierUse
 
-/** Changes to an object's list of modifiers. */
+/** Changes to an object's modifier list. */
 sealed interface ModifierChange : Change {
 	/** The object whose list changed. */
 	val owner: ModifierOwner
 
-	/** The modifier the change is about. */
+	/** The affected modifier. */
 	val modifierId: ModifierId
 
 	/**
 	 * Adds a modifier to the end of an object's list.
 	 *
-	 * @property ModifierOwner owner      The object.
+	 * @property ModifierOwner owner      The owning object.
 	 * @property ModifierId    modifierId The added modifier.
 	 */
 	data class Add(override val owner: ModifierOwner, override val modifierId: ModifierId) : ModifierChange {
@@ -26,7 +26,7 @@ sealed interface ModifierChange : Change {
 	/**
 	 * Removes a modifier.
 	 *
-	 * @property ModifierOwner owner      The object.
+	 * @property ModifierOwner owner      The owning object.
 	 * @property ModifierId    modifierId The removed modifier.
 	 */
 	data class Remove(override val owner: ModifierOwner, override val modifierId: ModifierId) : ModifierChange {
@@ -37,7 +37,7 @@ sealed interface ModifierChange : Change {
 	/**
 	 * Renames a modifier.
 	 *
-	 * @property ModifierOwner owner      The object.
+	 * @property ModifierOwner owner      The owning object.
 	 * @property ModifierId    modifierId The modifier.
 	 * @property String        to         The new name.
 	 */
@@ -49,9 +49,9 @@ sealed interface ModifierChange : Change {
 	/**
 	 * Moves a modifier within its list.
 	 *
-	 * @property ModifierOwner owner      The object.
+	 * @property ModifierOwner owner      The owning object.
 	 * @property ModifierId    modifierId The modifier.
-	 * @property Int           toIndex    Its place in the list after the move, from 0.
+	 * @property Int           toIndex    Zero-based target index after the move.
 	 */
 	data class Move(override val owner: ModifierOwner, override val modifierId: ModifierId, val toIndex: Int) : ModifierChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -59,12 +59,12 @@ sealed interface ModifierChange : Change {
 	}
 
 	/**
-	 * Switches a modifier on or off for the viewport or for exports.
+	 * Enables or disables a modifier for the viewport or for export.
 	 *
-	 * @property ModifierOwner owner      The object.
+	 * @property ModifierOwner owner      The owning object.
 	 * @property ModifierId    modifierId The modifier.
-	 * @property ModifierUse   use        What it is switched for.
-	 * @property Boolean       isOn       Whether it is on after the change.
+	 * @property ModifierUse   use        The target use (viewport or export).
+	 * @property Boolean       isOn       Whether the modifier is enabled after the change.
 	 */
 	data class Switch(override val owner: ModifierOwner, override val modifierId: ModifierId, val use: ModifierUse, val isOn: Boolean) : ModifierChange {
 		override val undoability: Undoability = Undoability.Undoable
@@ -78,9 +78,9 @@ sealed interface ModifierChange : Change {
 	/**
 	 * Changes one of a modifier's settings.
 	 *
-	 * @property ModifierOwner owner       The object.
+	 * @property ModifierOwner owner       The owning object.
 	 * @property ModifierId    modifierId  The modifier.
-	 * @property String        settingName The name the setting is stored under.
+	 * @property String        settingName The storage key of the setting.
 	 */
 	data class SetSetting(override val owner: ModifierOwner, override val modifierId: ModifierId, val settingName: String) : ModifierChange {
 		override val undoability: Undoability = Undoability.Undoable

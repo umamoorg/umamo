@@ -7,13 +7,13 @@ import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withGeometry
 
 /**
- * What is wrong with the geometry a modifier kind returned, so that a faulty kind leaves a mesh alone and never breaks
- * the evaluation, the renderer, or an export.
+ * Validates geometry returned by a modifier kind so faulty kinds leave the mesh unchanged instead of breaking
+ * evaluation, rendering, or export.
  *
- * @param DrawableGeometry given    The geometry the kind was given.
- * @param DrawableGeometry returned The geometry it returned.
- * @param Drawable         drawable The drawable the geometry belongs to.
- * @return String? The first mistake found, for the log, or null when there is none.
+ * @param DrawableGeometry given    The input geometry passed to the kind.
+ * @param DrawableGeometry returned The geometry returned by the kind.
+ * @param Drawable         drawable The owning drawable.
+ * @return String? Description of the first validation failure for logging, or null when valid.
  */
 internal fun mistakeInResult(given: DrawableGeometry, returned: DrawableGeometry, drawable: Drawable): String? =
 	mistakeInVertices(given.mesh, returned.mesh)
@@ -22,12 +22,12 @@ internal fun mistakeInResult(given: DrawableGeometry, returned: DrawableGeometry
 		?: mistakeInWeights(given, returned, drawable)
 
 /**
- * Whether the vertices of the given mesh are still there, first and in the same order.  Glue, and the cage the rigger
- * edits, name vertices by index.  Texture coordinates tell them apart, since a modifier may move a vertex.
+ * Checks that all input vertices remain first and in their original order.  Glue bindings and authored cages reference
+ * vertices by index; UVs are used to verify identity because modifiers may move positions.
  *
- * @param DrawableMesh given    The mesh the kind was given.
- * @param DrawableMesh returned The mesh it returned.
- * @return String? The mistake, or null.
+ * @param DrawableMesh given    The input mesh.
+ * @param DrawableMesh returned The returned mesh.
+ * @return String? Description of the violation, or null when valid.
  */
 private fun mistakeInVertices(given: DrawableMesh, returned: DrawableMesh): String? =
 	when {
@@ -38,10 +38,10 @@ private fun mistakeInVertices(given: DrawableMesh, returned: DrawableMesh): Stri
 	}
 
 /**
- * Whether the mesh's own arrays make sense.
+ * Checks structural validity of the mesh arrays (triangle indices, loose edges, and finite coordinates).
  *
  * @param DrawableMesh mesh The returned mesh.
- * @return String? The mistake, or null.
+ * @return String? Description of the violation, or null when valid.
  */
 private fun mistakeInMesh(mesh: DrawableMesh): String? {
 	val vertices = 0 until mesh.vertexCount
@@ -57,10 +57,10 @@ private fun mistakeInMesh(mesh: DrawableMesh): String? {
 }
 
 /**
- * Whether every keyform and blend shape has one finite offset per vertex.
+ * Checks that every keyform and blend shape provides one finite offset per vertex.
  *
  * @param DrawableGeometry geometry The returned geometry.
- * @return String? The mistake, or null.
+ * @return String? Description of the violation, or null when valid.
  */
 private fun mistakeInForms(geometry: DrawableGeometry): String? {
 	val componentCount = geometry.mesh.positions.size
@@ -78,12 +78,12 @@ private fun mistakeInForms(geometry: DrawableGeometry): String? {
 }
 
 /**
- * Whether the weights are valid.  Weights that were not valid when the kind was given them are not its mistake.
+ * Checks that skin weights are valid.  Pre-existing problems present in [given] are ignored.
  *
- * @param DrawableGeometry given    The geometry the kind was given.
- * @param DrawableGeometry returned The geometry it returned.
- * @param Drawable         drawable The drawable the geometry belongs to.
- * @return String? The mistake, or null.
+ * @param DrawableGeometry given    The input geometry.
+ * @param DrawableGeometry returned The returned geometry.
+ * @param Drawable         drawable The owning drawable.
+ * @return String? Description of the violation, or null when valid.
  */
 private fun mistakeInWeights(given: DrawableGeometry, returned: DrawableGeometry, drawable: Drawable): String? {
 	val problem = drawable.withGeometry(returned).skinProblems().firstOrNull() ?: return null
@@ -92,8 +92,8 @@ private fun mistakeInWeights(given: DrawableGeometry, returned: DrawableGeometry
 }
 
 /**
- * Whether every value is a finite number.
+ * Returns whether every element is finite.
  *
- * @return Boolean True when each is.
+ * @return Boolean True when all elements are finite.
  */
 private fun FloatArray.allFinite(): Boolean = all { value -> value.isFinite() }

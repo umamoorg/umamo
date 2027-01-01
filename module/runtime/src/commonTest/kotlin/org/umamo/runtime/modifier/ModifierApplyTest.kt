@@ -32,12 +32,12 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Tests which meshes a modifier reaches and in what order, what a later run uses again, and that a kind with a fault
- * leaves its mesh alone.
+ * Tests which meshes a modifier reaches and in what order, incremental reuse across runs, and that a faulty modifier
+ * kind leaves its mesh unchanged.
  *
- * The rig: an arm in an inner part in an outer part, under a bone under a warp.  A leg in the same outer part, under a
- * second bone of its own.  A hat in no part, under no deformer, and weighted to the arm's bone.  The arm's warp and bone
- * belong to a fourth part that has no mesh in it.
+ * Test rig: the arm is in part inner inside outer, parented to bone under warp; the leg is in outer, parented to
+ * legBone; and the hat has no part or parent deformer and is skinned to bone.  The arm's warp and bone belong to a
+ * fourth part (rigging) with no drawables.
  */
 class ModifierApplyTest {
 	private val outer = PartId("outer")
@@ -50,18 +50,18 @@ class ModifierApplyTest {
 	private val leg = DrawableId("leg")
 	private val hat = DrawableId("hat")
 
-	/** The first texture coordinate of each drawable's mesh, which a kind can tell the meshes apart by. */
+	/** First UV coordinate of each drawable's mesh, used to identify meshes inside test modifier kinds. */
 	private val meshNames = mapOf(0.1f to "arm", 0.2f to "leg", 0.3f to "hat")
 
-	/** The meshes the kinds ran on since the last [runsOf], in order. */
+	/** Names of meshes processed by modifier kinds since the last [runsOf], in execution order. */
 	private val runs = mutableListOf<String>()
 
 	private val tag = ModifierSetting.Whole("tag", default = 0)
 
-	/** Adds a vertex whose first texture coordinate is the tag, so a mesh shows which modifiers it got and in what order. */
+	/** Appends a vertex whose first UV coordinate equals the tag value, recording which modifiers ran and in what order. */
 	private val tagKind = kind("test.tag") { input -> ModifierResult.Modified(input.geometry.withVertex(tag.readFrom(input.settings).toFloat())) }
 
-	/** Does what [tagKind] does, placing the vertex at the first rest position under the leg's bone. */
+	/** Appends a tagged vertex like [tagKind], placed at the first rest x-coordinate under [legBone]. */
 	private val restKind =
 		kind("test.rest") { input ->
 			ModifierResult.Modified(input.geometry.withVertex(tag.readFrom(input.settings).toFloat(), x = input.restsOf(legBone)?.first() ?: -1f))
@@ -75,7 +75,7 @@ class ModifierApplyTest {
 			modify(input)
 		}
 
-	/** This geometry with one more vertex at ([x], 0), and a value for it in every keyform and blend shape. */
+	/** Returns this geometry with one vertex appended at ([x], 0) and zero deltas added to every keyform and blend shape. */
 	private fun DrawableGeometry.withVertex(firstUv: Float, x: Float = 0f): DrawableGeometry {
 		val positions = mesh.positions + floatArrayOf(x, 0f)
 
@@ -140,7 +140,7 @@ class ModifierApplyTest {
 	private fun PuppetModel.withWarpModifiers(modifiers: List<ObjectModifier>): PuppetModel =
 		copy(deformers = deformers.map { deformer -> if (deformer is Deformer.Warp) deformer.copy(modifiers = modifiers) else deformer })
 
-	/** Every mesh's rest position under a deformer is that deformer's base angle, for whatever vertex. */
+	/** Fake rest-position lookup returning the deformer's base angle for every vertex component. */
 	private fun restsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? {
 		val vertexCount = model.drawables.single { drawable -> drawable.id == drawableId }.mesh?.vertexCount ?: return null
 		val deformer = model.deformerById[deformerId] as? Deformer.Rotation ?: return null
@@ -153,13 +153,13 @@ class ModifierApplyTest {
 
 	private fun ModifiedPuppet.drawable(id: DrawableId): Drawable = model.drawables.single { drawable -> drawable.id == id }
 
-	/** The tags of the vertices added to a drawable's mesh, in order. */
+	/** Tag values of the vertices appended to drawable [id], in order. */
 	private fun ModifiedPuppet.tagsOn(id: DrawableId): List<Int> =
 		drawable(id).mesh?.uvs.orEmptyUvs().drop(6).filterIndexed { componentIndex, _ -> componentIndex % 2 == 0 }.map { value -> value.toInt() }
 
 	private fun FloatArray?.orEmptyUvs(): List<Float> = this?.toList().orEmpty()
 
-	/** The meshes the kinds run on during [block]. */
+	/** Returns the names of meshes processed by modifier kinds during [block]. */
 	private fun runsOf(block: () -> Unit): List<String> {
 		runs.clear()
 		block()
@@ -232,7 +232,7 @@ class ModifierApplyTest {
 		assertEquals(emptyList(), result.drawable(arm).modifiers)
 	}
 
-	// Kinds that are missing or do not fit.
+	// Missing or incompatible modifier kinds.
 
 	@Test
 	fun aModifierThatCannotRunAnywhereIsReportedOnce() {
@@ -278,7 +278,7 @@ class ModifierApplyTest {
 		assertEquals(emptyList(), again.problems)
 	}
 
-	// Kinds that refuse or have a fault.
+	// Refused and faulty modifier kinds.
 
 	@Test
 	fun aRefusedMeshStaysAsItWasAndTheOthersDoNot() {
@@ -305,7 +305,7 @@ class ModifierApplyTest {
 
 		fun blendShape(keyCount: Int, vararg deltas: Float): List<BlendShapeBinding<MeshForm>> = listOf(BlendShapeBinding(ParameterId("ParamX"), FloatArray(keyCount) { index -> index.toFloat() }, 0, listOf(null, MeshForm(deltas))))
 		val sixZeros = FloatArray(6)
-		// Each fault by what is reported of it.
+		// Expected failure detail substrings mapped to the modifier functions that trigger them.
 		val faults =
 			mapOf<String, (ModifierInput) -> ModifierResult>(
 				"a fault" to { error("a fault") },
@@ -331,7 +331,7 @@ class ModifierApplyTest {
 		for ((fault, modify) in faults) {
 			val faulty = kind("test.faulty", modify = modify)
 			val model = rig.withDrawable(arm) { drawable -> drawable.copy(modifiers = listOf(modifier(tagKind, 1), modifier(faulty, 2), modifier(tagKind, 3))) }
-			// The faults are made for a mesh of three vertices, and in the stack above the modifier before it adds a fourth.
+			// The fault fixtures assume a three-vertex mesh, so run each faulty modifier alone rather than after tagKind (which adds a fourth).
 			val alone = rig.withDrawable(arm) { drawable -> drawable.copy(modifiers = listOf(modifier(faulty, 2))) }.applied(faulty)
 			val problem = alone.problems.single()
 
@@ -353,7 +353,7 @@ class ModifierApplyTest {
 		assertEquals(listOf(1), result.tagsOn(arm))
 	}
 
-	// What a kind is given.
+	// Modifier input contents.
 
 	@Test
 	fun aKindSeesAndChangesEverythingStoredByVertex() {
@@ -395,7 +395,7 @@ class ModifierApplyTest {
 		assertEquals(listOf(6, null, 8, null), restSizes, "two numbers for each vertex of the mesh the kind is given")
 	}
 
-	// What a later run uses again.
+	// Incremental reuse across runs.
 
 	@Test
 	fun anEditToOneMeshRunsThatMeshAlone() {

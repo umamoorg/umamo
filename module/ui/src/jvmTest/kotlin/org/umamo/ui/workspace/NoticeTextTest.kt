@@ -350,7 +350,7 @@ class NoticeTextTest {
 			assertTrue(subsetLabels.none { label -> label in subsetKeys } && subsetLabels.distinct().size == 2, "as has each choice of groups: $subsetLabels")
 		}
 
-	/** Each modifier edit has a History label of its own, and the two switches do not share one. */
+	/** Verifies each modifier edit resolves to a distinct History label. */
 	@Test
 	fun eachModifierEditReadsItsOwnHistoryLabel() =
 		runComposeUiTest {

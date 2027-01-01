@@ -5,15 +5,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
-/** Tests what the registry holds after each registration and withdrawal, what it refuses, and what its listeners hear. */
+/** Tests [ModifierKindRegistry] registration, disposal, validation, and listener notifications. */
 class ModifierKindRegistryTest {
 	private val registry = ModifierKindRegistry()
 
-	/** A kind that changes nothing. */
+	/** Creates a no-op [ModifierKind] for [ModifierOwnerKind.Drawable]. */
 	private fun kind(id: String, vararg settings: ModifierSetting<*>): ModifierKind =
 		ModifierKind(ModifierKindId(id), setOf(ModifierOwnerKind.Drawable), settings.toList()) { input -> ModifierResult.Modified(input.geometry) }
 
-	/** The ids of the registered kinds, in order. */
+	/** Returns the raw ids of currently registered kinds, in registration order. */
 	private fun registeredIds(): List<String> = registry.kinds.keys.map { id -> id.raw }
 
 	@Test

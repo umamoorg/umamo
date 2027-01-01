@@ -9,14 +9,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Tests what each type of setting reads from stored values, whatever those are. */
+/** Tests [ModifierSetting] value parsing, clamping, defaults, and validation. */
 class ModifierSettingTest {
 	private val levels = Whole("levels", default = 2, range = 1..4)
 	private val amount = Decimal("amount", default = 0.5, range = 0.0..1.0)
 	private val smooth = Toggle("smooth", default = true)
 	private val axis = Choice("axis", default = "x", options = listOf("x", "z"))
 
-	/** What [setting] reads when [stored] is stored under its name. */
+	/** Reads [setting] from a single-entry map containing [stored]. */
 	private fun <TValue : Any> read(setting: ModifierSetting<TValue>, stored: ModifierValue): TValue = setting.readFrom(mapOf(setting.name to stored))
 
 	/** One stored value of each type. */
