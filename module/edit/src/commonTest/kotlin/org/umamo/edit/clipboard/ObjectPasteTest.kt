@@ -6,6 +6,7 @@ import org.umamo.edit.atlas.withTileDeleted
 import org.umamo.edit.parameter.withParameterDeleted
 import org.umamo.edit.structure.withDeformerDeleted
 import org.umamo.edit.structure.withDrawableDeleted
+import org.umamo.edit.structure.withObjectsDuplicated
 import org.umamo.edit.structure.withPartDeleted
 import org.umamo.runtime.model.ArtFrame
 import org.umamo.runtime.model.ArtSourceLayer
@@ -27,6 +28,10 @@ import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.artLayerOf
 import org.umamo.runtime.model.lineageRoot
 import org.umamo.runtime.model.storedToArtAffineForTile
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ModifierValue
+import org.umamo.runtime.modifier.ObjectModifier
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -125,6 +130,48 @@ class ObjectPasteTest {
 
 		assertEquals("arm", pasted.copyOf(rig.loose).name)
 		assertEquals("arm.001", pasted.copyOf(rig.arm).name)
+	}
+
+	// Modifiers.
+
+	/** A list of two modifiers named after the object that holds them. */
+	private fun modifiersOf(owner: String): List<ObjectModifier> =
+		listOf(
+			ObjectModifier(ModifierId("first"), ModifierKindId("test.kind"), "$owner first", isInExport = false, settings = mapOf("levels" to ModifierValue.Number(2.0))),
+			ObjectModifier(ModifierId("second"), ModifierKindId("unknown.kind"), "$owner second"),
+		)
+
+	/** Modifier ids are unique within one object, so a copy keeps them. */
+	@Test
+	fun aCopyOfEachKindOfObjectKeepsItsModifiers() {
+		val modified =
+			model.copy(
+				parts = model.parts.map { part -> if (part.id == rig.body) part.copy(modifiers = modifiersOf("part")) else part },
+				drawables = model.drawables.map { drawable -> if (drawable.id == rig.arm) drawable.copy(modifiers = modifiersOf("drawable")) else drawable },
+				deformers =
+					model.deformers.map { deformer ->
+						when {
+							deformer is Deformer.Warp && deformer.id == rig.warp -> deformer.copy(modifiers = modifiersOf("warp"))
+							deformer is Deformer.Rotation && deformer.id == rig.upper -> deformer.copy(modifiers = modifiersOf("bone"))
+							else -> deformer
+						}
+					},
+			)
+		val targets = listOf(part(rig.body), deformer(rig.warp), deformer(rig.upper))
+		val cut = modified.withPartDeleted(rig.body, cascade = true).without(rig.upper).without(rig.warp)
+		val results =
+			mapOf(
+				"a paste" to modified.pasted(modified.copyOf(*targets.toTypedArray())),
+				"a paste of what was cut" to cut.pasted(modified.copyOf(*targets.toTypedArray())),
+				"a duplicate" to assertNotNull(modified.withObjectsDuplicated(targets)),
+			)
+
+		for ((way, pasted) in results) {
+			assertEquals(modifiersOf("part"), pasted.model.partById.getValue(pasted.partCopies.getValue(rig.body)).modifiers, way)
+			assertEquals(modifiersOf("drawable"), pasted.copyOf(rig.arm).modifiers, way)
+			assertEquals(modifiersOf("warp"), pasted.copyOf(rig.warp).modifiers, way)
+			assertEquals(modifiersOf("bone"), pasted.copyOf(rig.upper).modifiers, way)
+		}
 	}
 
 	/** Prevents an earlier renumbered copy from claiming d_001 when the second copy keeps that id. */

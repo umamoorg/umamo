@@ -1,5 +1,7 @@
 package org.umamo.runtime.model
 
+import org.umamo.runtime.modifier.ObjectModifier
+
 /**
  * Cubism's neutral draw order: the midpoint of the 0-1000 scale a part's slot and an art mesh's stacking
  * both sort on, and what the official editor's Inspector shows for an untouched object.
@@ -217,6 +219,8 @@ data class Part(
 	 * grouped part's whole subtree in front of its siblings for the span of a parameter.
 	 */
 	val blendShapes: List<BlendShapeBinding<PartForm>> = emptyList(),
+	/** The part's modifiers, applied in order to every mesh in the part and its sub-parts. */
+	val modifiers: List<ObjectModifier> = emptyList(),
 ) {
 	/** True when this part composites its subtree as one layer. */
 	val isIsolated: Boolean
@@ -330,6 +334,8 @@ data class Drawable(
 	 * an export writes the drawable as segment meshes welded by glue (docs/format/CMO3.md §3 Skinning Chains).
 	 */
 	val skin: SkinBinding? = null,
+	/** The drawable's modifiers, applied to its mesh in order, ahead of those of its deformers and parts. */
+	val modifiers: List<ObjectModifier> = emptyList(),
 )
 
 /**

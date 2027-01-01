@@ -1,5 +1,7 @@
 package org.umamo.runtime.model
 
+import org.umamo.runtime.modifier.ObjectModifier
+
 /**
  * A deformer in the rig hierarchy (either warp or rotation).
  *
@@ -49,6 +51,12 @@ sealed interface Deformer {
 	val isEnabled: Boolean
 
 	/**
+	 * The deformer's modifiers, applied in order to every mesh parented to it or to a deformer under it.  A mesh that is
+	 * only weighted to the deformer is not under it.
+	 */
+	val modifiers: List<ObjectModifier>
+
+	/**
 	 * Warp deformer - a free-form-deformation (FFD) lattice: a [rows] × [columns] grid of control
 	 * points whose displacement bends the bound geometry.  The control-point positions are animated
 	 * per keyform; only the lattice dimensions are static.
@@ -92,6 +100,7 @@ sealed interface Deformer {
 		 * parent carries it along.  Editing data only: no deformation reads it.  (CMO3 and MOC3 hold none.)
 		 */
 		val defaultLattice: WarpLatticeForm? = null,
+		override val modifiers: List<ObjectModifier> = emptyList(),
 	) : Deformer
 
 	/**
@@ -142,6 +151,7 @@ sealed interface Deformer {
 		 * bind reads it to work out weights, and no deformation does.  (CMO3 and MOC3 hold none.)
 		 */
 		val envelope: BoneEnvelope? = null,
+		override val modifiers: List<ObjectModifier> = emptyList(),
 	) : Deformer
 }
 
