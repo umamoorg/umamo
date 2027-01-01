@@ -62,11 +62,11 @@ internal class CommandRouting(
 	constructor(hoveredSurface: () -> HoveredSurface?) : this(hoveredSurface, { null }, { null })
 
 	/**
-	 * Returns a routing over the surface a toolbar button passed as its command's [argument], so the button acts in its
-	 * own area wherever the pointer is.  Any other argument leaves the routing on the hovered surface.
+	 * Returns a routing targeting [argument] when it is a [HoveredSurface] (such as a toolbar button's area),
+	 * otherwise returns this routing unchanged.
 	 *
-	 * @param Any? argument What the command was run with.
-	 * @return CommandRouting The routing for this run of the command.
+	 * @param Any? argument Command invocation argument.
+	 * @return CommandRouting The routing for this invocation.
 	 */
 	fun aimedAt(argument: Any?): CommandRouting =
 		if (argument is HoveredSurface) {

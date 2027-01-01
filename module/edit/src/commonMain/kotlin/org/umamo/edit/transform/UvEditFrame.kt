@@ -65,10 +65,10 @@ class UvEditFrame(
 	}
 
 	/**
-	 * Converts a whole array of stored coordinates into display space.
+	 * Converts an array of stored UV coordinates into display space.
 	 *
 	 * @param FloatArray storedUvs The stored coordinates, interleaved (u, v).
-	 * @return FloatArray The display (x, y) in texels, a fresh array.
+	 * @return FloatArray Fresh array of interleaved display (x, y) texels.
 	 */
 	fun displayPositions(storedUvs: FloatArray): FloatArray = uvToDisplay(frameFromStored?.let { affine -> applyAffine(storedUvs, affine) } ?: storedUvs, displayWidth, displayHeight)
 

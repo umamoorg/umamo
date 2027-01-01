@@ -55,7 +55,8 @@ internal class BrushMeshBounds {
  * @property FloatArray      positions   Interleaved (x, y) coordinates in stroke space.  Immutable once handed to the stroke.
  * @property ElementTopology topology    Edge topology matching [positions].
  * @property BooleanArray?   canMove     Per-vertex movability flags, or null when all vertices are movable.
- * @property RelaxGuides     relaxGuides What the Relax brush goes by.  Every [copy] shares it, so a stroke works it out once.
+ * @property RelaxGuides     relaxGuides Topology and reference-shape guides for Relax, shared across copies so a stroke
+ *                                       computes them once.
  */
 class BrushMesh private constructor(
 	val positions: FloatArray,
@@ -64,14 +65,13 @@ class BrushMesh private constructor(
 	internal val relaxGuides: RelaxGuides,
 ) {
 	/**
-	 * A mesh as it is at the press.
+	 * Creates a mesh snapshot at pointer press.
 	 *
 	 * @param FloatArray      positions     Interleaved (x, y) coordinates in stroke space.
 	 * @param ElementTopology topology      Edge topology matching [positions].
 	 * @param BooleanArray?   canMove       Per-vertex movability flags, or null when all vertices are movable.
-	 * @param Function        followedShape Returns the points in the shape that Relax's Geometry method follows, at any
-	 *                                      size and angle, or null for none, which leaves that method nothing to do.
-	 *                                      Called only when a stroke needs it, and from any thread.
+	 * @param Function        followedShape Lazily returns reference-shape vertex positions (arbitrary scale and rotation)
+	 *                                      for Geometry relax, or null to skip it.  May be invoked from any thread.
 	 */
 	constructor(positions: FloatArray, topology: ElementTopology, canMove: BooleanArray? = null, followedShape: () -> FloatArray? = { null }) :
 		this(positions, topology, canMove, RelaxGuides(topology, followedShape))
@@ -85,7 +85,7 @@ class BrushMesh private constructor(
 	}
 
 	/**
-	 * Returns the mesh with positions of its own, which the brush that asked for it may still change.
+	 * Returns a shallow copy with an independent mutable positions array.
 	 *
 	 * @return BrushMesh The copy.
 	 */

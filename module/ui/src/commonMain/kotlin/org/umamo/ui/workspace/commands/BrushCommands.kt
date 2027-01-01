@@ -67,8 +67,8 @@ internal fun brushCommands(
 	/**
 	 * Arms [brush] on [target], or disarms it if already armed there.
 	 *
-	 * @param BrushKind        brush  The brush.
-	 * @param TransformTarget? target The viewport or UV editor, or null, which does nothing.
+	 * @param BrushKind        brush  The brush to toggle.
+	 * @param TransformTarget? target The viewport or UV editor, or null to do nothing.
 	 */
 	fun toggle(brush: BrushKind, target: TransformTarget?) {
 		if (target != null) {
@@ -77,13 +77,13 @@ internal fun brushCommands(
 	}
 
 	/**
-	 * Builds the command that arms [brush], shared by its toolbar button and the pie menu.  It is highlighted while the
-	 * brush is armed, and disarms it when run again in the same area.
+	 * Builds the command that toggles [brush], shared by its toolbar button and the pie menu.  Active while armed
+	 * in the target area.
 	 *
 	 * @param String         commandId The command id.
-	 * @param BrushKind      brush     The brush.
-	 * @param StringResource title     The brush's name.
-	 * @param UmamoIcon      icon      The brush's icon.
+	 * @param BrushKind      brush     The brush to arm.
+	 * @param StringResource title     The command title.
+	 * @param UmamoIcon      icon      The toolbar and menu icon.
 	 * @return Command The command.
 	 */
 	fun armingCommand(commandId: String, brush: BrushKind, title: StringResource, icon: UmamoIcon): Command =
@@ -123,7 +123,7 @@ internal fun brushCommands(
 			availability = availability.takesBrush,
 			spaces = SpaceScope.WorkSurfaces,
 		) {
-			// A brush arms in the hovered area, so open the pie menu only where one of its brushes would arm.
+			// A brush arms in the hovered area, so open the pie menu only when that surface accepts one.
 			val opens =
 				when (routing.transformTarget()) {
 					is TransformTarget.Viewport -> true

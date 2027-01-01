@@ -34,8 +34,8 @@ object BrushParameterKeys {
 }
 
 /**
- * The sample whose radius [brush]'s Size row shows.  Grab measures its reach once, with the size the stroke has now, and
- * every other brush goes by the size at the press.
+ * Returns the sample whose radius [brush]'s Size row displays: the final sample for Grab, and the press sample for all
+ * other brushes.
  *
  * @param BrushKind brush The brush the stroke was painted with.
  * @return BrushSample The sample.
@@ -80,7 +80,7 @@ private fun relaxMethodRow(selected: RelaxMethod): OperatorParameter =
  *
  * @param BrushKind               brush         The brush the stroke was painted with.
  * @param List<OperatorParameter> rows          The stroke's parameter rows ([strokeRows]), possibly edited.
- * @param Float                   pixelsPerUnit Screen pixels per stroke-space unit when the Size row's size was in use.
+ * @param Float                   pixelsPerUnit Screen pixels per stroke-space unit at the sample used by the Size row.
  * @return BrushStroke The adjusted stroke.
  */
 fun BrushStroke.adjusted(brush: BrushKind, rows: List<OperatorParameter>, pixelsPerUnit: Float): BrushStroke {
@@ -98,9 +98,9 @@ fun BrushStroke.adjusted(brush: BrushKind, rows: List<OperatorParameter>, pixels
 }
 
 /**
- * Multiplies every sample's radius by [factor], stopping at the smallest and largest size the Size row allows.
+ * Scales every sample's radius by [factor], clamped to the Size row's min and max bounds.
  *
- * @param Float                   factor        The factor.
+ * @param Float                   factor        The scale factor.
  * @param List<OperatorParameter> rows          The stroke's parameter rows.
  * @param Float                   pixelsPerUnit Screen pixels per stroke-space unit.
  * @return List<BrushSample> The resized samples.
@@ -110,6 +110,6 @@ private fun BrushStroke.resized(factor: Float, rows: List<OperatorParameter>, pi
 	val smallest = row.min / pixelsPerUnit
 	val largest = row.max / pixelsPerUnit
 
-	// A sample recorded at another zoom can already lie outside the range, and a factor of 1 must leave it as it is.
+	// Preserve out-of-range radii recorded at another zoom when factor is 1.
 	return samples.map { sample -> sample.copy(radius = (sample.radius * factor).coerceIn(minOf(smallest, sample.radius), maxOf(largest, sample.radius))) }
 }

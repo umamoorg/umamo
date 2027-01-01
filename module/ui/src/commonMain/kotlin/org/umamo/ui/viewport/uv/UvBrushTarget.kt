@@ -24,12 +24,12 @@ import org.umamo.ui.viewport.gizmo.BrushTarget
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
 /**
- * What brushes edit in a UV editor: the UVs of the edit's meshes over the shown page or layer, in its texels.
+ * Brush target for a UV editor: edits mesh UVs over the active page or layer in texel coordinates.
  *
  * @param EditorSession session         The session owning the model and the selection.
  * @param Function      shownGeometries Returns the meshes over the shown surface, as last composed by the overlay.
- * @param Function      shownFrame      Returns the shown surface's frame, which a stroke keeps until it ends.
- * @param Function      renderSync      Returns the handle that shows uncommitted strokes, or null without a renderer.
+ * @param Function      shownFrame      Returns the active surface's frame, captured for the duration of a stroke.
+ * @param Function      renderSync      Returns the render sync handle for previewing uncommitted strokes, or null without a renderer.
  */
 internal class UvBrushTarget(
 	private val session: EditorSession,
@@ -93,7 +93,7 @@ internal class BrushedUvs(
 )
 
 /**
- * What a stroke over UVs comes to in the model.
+ * Model payload for a UV brush stroke.
  *
  * @property Map<DrawableId, FloatArray> storedUvs Each moved mesh's UVs as the document stores them.
  * @property PuppetModel                 folded    The model the stroke was computed for, with [storedUvs] in it.
@@ -104,11 +104,11 @@ internal class UvBrushResult(
 )
 
 /**
- * The meshes over the shown page or layer as a stroke in a UV editor was pressed over them.
+ * Captured UV meshes over the active page or layer at pointer press.
  *
  * @param List<BrushedUvs> brushed The meshes.
- * @param UvEditFrame      frame   The surface's frame at the press.  The stroke lands through it even when the area shows
- *                                 another surface by then.
+ * @param UvEditFrame      frame   The surface's frame at pointer press, retained even if the displayed surface
+ *                                 changes before commit.
  */
 internal class UvBrushCapture(
 	private val brushed: List<BrushedUvs>,

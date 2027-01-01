@@ -7,11 +7,11 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 
 /**
- * Keeps an area's brush strokes going while its overlay is mounted, and drops the running one when something else ends it.
+ * Runs lifecycle and cancellation effects for an area's [brushStroke] while its overlay is mounted.
  *
  * @param EditorSession         session     The session holding the armed brush.
- * @param BrushStrokeController brushStroke The area's brush strokes.
- * @param BrushKind?            shownBrush  The brush the area shows, or null while none has the pointer.
+ * @param BrushStrokeController brushStroke The area's brush stroke controller.
+ * @param BrushKind?            shownBrush  The brush displayed for this area, or null if inactive.
  */
 @Composable
 internal fun BrushStrokeEffects(session: EditorSession, brushStroke: BrushStrokeController<*, *>, shownBrush: BrushKind?) {
@@ -23,28 +23,28 @@ internal fun BrushStrokeEffects(session: EditorSession, brushStroke: BrushStroke
 		brushStroke.repeatWhileHeld()
 	}
 
-	// The overlay can leave mid-stroke, as when its area is closed.
+	// Cancel if the overlay unmounts mid-stroke (e.g., when closing the area).
 	DisposableEffect(brushStroke) {
 		onDispose {
 			brushStroke.cancel()
 		}
 	}
 
-	// Escape during a stroke asks for this.  The collector is already suspended, so it runs before a release that follows.
+	// Escape requests cancellation; the suspended collector runs before any trailing release event.
 	LaunchedEffect(session, brushStroke) {
 		session.meshGestureCancelRequests.collect {
 			brushStroke.cancel()
 		}
 	}
 
-	// The brush was put down, or another tool took the pointer.
+	// Cancel when the brush is disarmed or another tool takes over.
 	LaunchedEffect(shownBrush) {
 		if (shownBrush == null) {
 			brushStroke.cancel()
 		}
 	}
 
-	// The session ends running gestures by itself, for example on a mode switch.
+	// Cancel when the session ends active gestures (e.g., on mode switch).
 	LaunchedEffect(session, brushStroke) {
 		session.brushStrokeRunning.collect { isRunning ->
 			if (!isRunning) {

@@ -47,7 +47,7 @@ class ElementTopologyTest {
 		assertEquals(setOf(1, 3), lattice.adjacency[0].toSet(), "a corner has two")
 	}
 
-	/** [topology]'s outline as a set of edges, which it must not list twice. */
+	/** Returns [topology]'s outline as a set of edges, asserting there are no duplicates. */
 	private fun outlineOf(topology: ElementTopology): Set<MeshElement.Edge> {
 		val edges = topology.outlineEdges.toList().chunked(2).map { (low, high) -> MeshElement.Edge(low, high) }
 		assertEquals(edges.size, edges.toSet().size, "each side once")
@@ -60,8 +60,7 @@ class ElementTopologyTest {
 		val latticeOutline = listOf(0 to 1, 1 to 2, 2 to 5, 5 to 8, 7 to 8, 6 to 7, 3 to 6, 0 to 3).map { (low, high) -> MeshElement.Edge(low, high) }.toSet()
 		assertEquals(latticeOutline, outlineOf(lattice), "a lattice's four sides")
 
-		// The lattice's cells as two triangles each, with one of the diagonals' ends hanging a loose edge, and then without the
-		// first cell's upper triangle.
+		// Triangulated lattice with a loose edge off one diagonal vertex, then with the first cell's upper triangle removed.
 		val triangles = intArrayOf(0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7)
 		assertEquals(latticeOutline, outlineOf(ElementTopology(10, triangles, 3, intArrayOf(8, 9))), "no diagonal and no loose edge")
 		assertEquals(

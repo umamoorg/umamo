@@ -76,8 +76,8 @@ class EditGizmoOverlayGestureTest {
 		}
 
 	/**
-	 * A Grab begun with the pointer off the area, as from a toolbar button, measures from where the pointer comes back
-	 * rather than from where it left.
+	 * A Grab started while the pointer is outside the area (such as from a toolbar button) anchors at the pointer's
+	 * re-entry position rather than its last exit position.
 	 */
 	@Test
 	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =

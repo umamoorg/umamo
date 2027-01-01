@@ -36,7 +36,7 @@ class UvObjectGizmoRecompositionTest {
 			assertNothingRan(counter, "a hover")
 		}
 
-	/** With the Circle tool armed, moving its ring and painting a stroke run nothing. */
+	/** Moving the Circle tool ring and painting a stroke trigger no recompositions. */
 	@Test
 	fun aCircleStrokeRunsNothing() =
 		countingUvGizmoRuns { counter ->

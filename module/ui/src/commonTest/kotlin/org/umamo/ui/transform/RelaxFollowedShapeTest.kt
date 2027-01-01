@@ -35,7 +35,7 @@ class RelaxFollowedShapeTest {
 	/** Where the rig's art is cut out of a layer 100 px wide and 40 px high, y down. */
 	private val cutOut = floatArrayOf(10f, 5f, 90f, 0f, 100f, 40f, 0f, 30f)
 
-	/** The same points measured from the bottom of something [height] px high. */
+	/** The same points with y flipped to measure upward from [height]. */
 	private fun upward(points: FloatArray, height: Float): FloatArray = FloatArray(points.size) { slot -> if (slot % 2 == 0) points[slot] else height - points[slot] }
 
 	/** The rig with its art sampling [uvs], over [atlas]. */
@@ -54,7 +54,7 @@ class RelaxFollowedShapeTest {
 	/** One page of [width] by [height] px under the rig's art. */
 	private fun pageOf(width: Int, height: Int): PuppetTextures = PuppetTextures(listOf(DecodedImage(ByteArray(0), width, height)), mapOf(LATTICE_RIG_ART.raw to 0), premultipliedAlpha = false)
 
-	/** A page can hold a layer turned and stretched, and the layer is what was drawn. */
+	/** Unwraps a rotated and scaled atlas placement back to the layer's own coordinates. */
 	@Test
 	fun aMeshFollowsItsUvsOverItsLayer() {
 		val placement = AtlasPlacement(pageIndex = 0, positionX = 80f, positionY = 20f, rotationDegrees = 30f, scaleX = 2f, scaleY = 1f)
@@ -75,7 +75,7 @@ class RelaxFollowedShapeTest {
 		assertArrayNear(upward(cutOut, 100f), assertNotNull(followedByTheArt(rigWith(uvs, PuppetAtlas.Empty), pageOf(400, 100))), 1e-2f, "a page of 400 by 100 px")
 	}
 
-	/** Its default form as it would be drawn, through whatever the mesh is in. */
+	/** Follows the mesh's default form transformed by its parent deformer. */
 	@Test
 	fun aMeshWithoutArtFollowsItsDefaultForm() {
 		val rig = latticeRigModel()
@@ -95,7 +95,7 @@ class RelaxFollowedShapeTest {
 		assertArrayNear(atDefault, assertNotNull(followedByTheArt(reshaped, textures = null)), 1e-3f, "in a warp")
 	}
 
-	/** The lattice is inside another, which stays as it is, held pending edits and all. */
+	/** Follows the lattice's default form evaluated inside its parent deformer, preserving the parent's pending edits. */
 	@Test
 	fun aLatticeFollowsItsDefaultFormWhereItIsDrawn() {
 		val default = WarpLatticeForm(floatArrayOf(0.1f, 0.2f, 0.9f, 0.1f, 0.3f, 0.7f, 0.6f, 0.9f))

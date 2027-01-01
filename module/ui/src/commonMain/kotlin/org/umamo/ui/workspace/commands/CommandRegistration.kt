@@ -71,8 +71,8 @@ internal fun gestureRuns(session: EditorSession?, scrubCancel: ScrubCancelContro
 internal fun selectionFor(argument: Any?, session: EditorSession): Selection = argument as? Selection ?: session.selection.value
 
 /**
- * Whether a tool armed or running in [areaId] is the one to show as active for [argument]: a toolbar button's own surface
- * matches its area alone, and anything else matches every area.
+ * Returns whether a tool active in [areaId] counts as active for [argument]: a toolbar button matches only its own
+ * area, and any other caller matches every area.
  *
  * @param Any?   argument Command invocation argument.
  * @param String areaId   The area the tool is armed or running in.
@@ -91,7 +91,7 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies whenever a document is open. */
 	val hasDocument = CommandAvailability { session != null }
 
-	/** Applies to a toolbar button wherever the transforms and the select tools work: everywhere but a UV editor in a mode that edits no UVs. */
+	/** Applies to a toolbar button wherever transforms and select tools work (everywhere except a UV editor in a mode without UV editing). */
 	val toolsWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || session?.mode?.value?.editsUvs == true }
 
 	/** Applies while the pose can move (outside Edit mode). */
@@ -115,7 +115,7 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies when the current mode and selection accept a brush in a UV editor as well. */
 	val takesUvBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value, editsUvs = true) } == true }
 
-	/** Applies to a toolbar button wherever brushes work: everywhere but a UV editor over a selection with no UVs to brush. */
+	/** Applies to a toolbar button wherever brushes work (everywhere except a UV editor when the selection has no UVs to brush). */
 	val brushesWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || takesUvBrush.isAvailable() }
 
 	/** Applies while a brush is armed in any viewport or UV editor. */
@@ -200,7 +200,7 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	val canRedo = CommandAvailability { session?.canRedo?.value == true }
 
 	/**
-	 * Whether [argument] is the surface of a UV editor's toolbar button.
+	 * Returns whether [argument] is a UV editor surface.
 	 *
 	 * @param Any? argument Command invocation argument.
 	 * @return Boolean True for a UV editor's surface.

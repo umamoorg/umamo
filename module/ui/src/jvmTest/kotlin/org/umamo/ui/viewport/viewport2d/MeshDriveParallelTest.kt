@@ -124,7 +124,7 @@ class MeshDriveParallelTest {
 		}
 	}
 
-	/** A stroke computed in parallel matches the sequential one, for the brush that measures its reach once and for those that build up. */
+	/** Parallel brush evaluation matches sequential evaluation for both Grab and incremental brushes. */
 	@Test
 	fun aStrokeComputedInParallelMatchesTheSequentialOne() {
 		val session = EditorSession(manyMeshModel(48))

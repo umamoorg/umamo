@@ -169,7 +169,7 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * A hovered UV editor arms the select tools in itself in the modes that edit UVs, and in Pose mode refuses them
+	 * A hovered UV editor arms select tools in modes that edit UVs, and refuses them in Pose mode
 	 * without falling back to a viewport.
 	 */
 	@Test
@@ -220,7 +220,7 @@ class CommandRoutingTest {
 		assertNull(routing(null).transformTarget(), "nothing hovered is nowhere to run it")
 	}
 
-	/** A toolbar button's surface stands in for the hovered one, and the last-touched fallbacks stay as they were. */
+	/** A toolbar button's surface overrides the hovered surface while leaving last-touched fallbacks unchanged. */
 	@Test
 	fun aButtonsSurfaceStandsInForTheHoveredOne() {
 		val lastWorkSurface = HoveredSurface("viewport-2", SpaceKind.Viewport2D)

@@ -5,29 +5,29 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /*
- * What Relax's Geometry method reads from the shape a mesh or lattice follows: how strongly each point is held by each of
- * its neighbors there.  Only proportions count, so turning, resizing, or mirroring the shape changes nothing.
+ * Reference-shape neighbor weights used by Relax's Geometry method.  Only relative proportions matter, so rotation,
+ * uniform scaling, and mirroring have no effect.
  */
 
-/** How thin a triangle may be, as its height over its longest side, before its angles say nothing. */
+/** Minimum height-to-longest-side ratio below which a triangle is treated as degenerate. */
 private const val FLAT_TRIANGLE = 1e-4
 
 /**
- * The points one point is held by, with their weights.  A weight below zero pushes away.
+ * Weighted neighbor indices for one vertex.  Negative weights push away.
  */
 internal class WeightedNeighbors {
 	private var indices = IntArray(8)
 	private var weights = DoubleArray(8)
 
-	/** How many points there are. */
+	/** Number of stored neighbor entries. */
 	var count = 0
 		private set
 
 	/**
-	 * Adds to the weight of point [pointIndex].
+	 * Adds [weight] to neighbor [pointIndex].
 	 *
-	 * @param Int    pointIndex The neighbor.
-	 * @param Double weight     What to add.
+	 * @param Int    pointIndex The neighbor vertex index.
+	 * @param Double weight     Weight to add.
 	 */
 	fun add(pointIndex: Int, weight: Double) {
 		for (slot in 0 until count) {
@@ -49,33 +49,32 @@ internal class WeightedNeighbors {
 	}
 
 	/**
-	 * Returns the point in [slot].
+	 * Returns the neighbor index at [slot].
 	 *
-	 * @param Int slot The slot, below [count].
-	 * @return Int The point's index.
+	 * @param Int slot Slot index, below [count].
+	 * @return Int The neighbor vertex index.
 	 */
 	fun indexAt(slot: Int): Int = indices[slot]
 
 	/**
-	 * Returns the weight of the point in [slot].
+	 * Returns the weight at [slot].
 	 *
-	 * @param Int slot The slot, below [count].
+	 * @param Int slot Slot index, below [count].
 	 * @return Double The weight.
 	 */
 	fun weightAt(slot: Int): Double = weights[slot]
 }
 
 /**
- * The weights that hold each point of a mesh or lattice where it is in [shape].
+ * Per-vertex neighbor weights preserving relative proportions from [shape].
  *
- * A point inside the mesh is weighted by the angles of the triangles around it (the cotangent weights), which balance out
- * exactly where the point is in [shape].  A point on the outline or on a loose strand is weighted by how near its neighbors
- * along it are.  The angles would not do there: an outline edge across from an obtuse one has a weight below zero, and the
- * points of such an outline would drive each other apart.
+ * Interior vertices use cotangent weights from incident triangles, which vanish at the reference positions.  Boundary
+ * and loose-edge vertices use inverse-distance weights along the outline instead, because obtuse angles across a
+ * boundary produce negative cotangent weights that repel adjacent vertices.
  *
  * @param ElementTopology topology  The topology.
- * @param RelaxNeighbors  neighbors What each point is averaged with, which decides which points are on an outline or strand.
- * @param FloatArray      shape     The points in the shape to follow, interleaved (x, y).
+ * @param RelaxNeighbors  neighbors Neighbor topology identifying boundary and loose-edge vertices.
+ * @param FloatArray      shape     Interleaved (x, y) positions of the reference shape.
  */
 internal class FollowedProportions(topology: ElementTopology, private val neighbors: RelaxNeighbors, private val shape: FloatArray) {
 	private val heldBy = List(topology.vertexCount) { WeightedNeighbors() }
@@ -83,7 +82,7 @@ internal class FollowedProportions(topology: ElementTopology, private val neighb
 	init {
 		val hasArea = BooleanArray(topology.vertexCount)
 		val corners = topology.cornersPerFace
-		// A face with more corners than three counts as the triangles at its corners, which between them favor no diagonal.
+		// Triangulate quads/ngons around every corner so no single diagonal is favored.
 		val trianglesPerFace = if (corners == 3) 1 else corners
 
 		for (faceIndex in 0 until topology.faceCount) {
@@ -105,20 +104,20 @@ internal class FollowedProportions(topology: ElementTopology, private val neighb
 	}
 
 	/**
-	 * Returns the points that hold [pointIndex] in place, with their weights.
+	 * Returns the weighted neighbors constraining [pointIndex].
 	 *
-	 * @param Int pointIndex The point.
-	 * @return WeightedNeighbors The neighbors, which are none for a point that the shape says nothing about.
+	 * @param Int pointIndex The vertex index.
+	 * @return WeightedNeighbors Weighted neighbors, empty when [shape] provides no constraint.
 	 */
 	fun of(pointIndex: Int): WeightedNeighbors = heldBy[pointIndex]
 
 	/**
-	 * Adds the weights that a triangle gives those of its corners that are inside the mesh.
+	 * Adds cotangent weights from a triangle to its interior corners.
 	 *
 	 * @param Int          first   One corner.
 	 * @param Int          second  The next.
 	 * @param Int          third   The last.
-	 * @param BooleanArray hasArea Marks the corners of every triangle that is not flat.
+	 * @param BooleanArray hasArea Marks corners belonging to at least one non-degenerate triangle.
 	 */
 	private fun addTriangle(first: Int, second: Int, third: Int, hasArea: BooleanArray) {
 		if (first !in heldBy.indices || second !in heldBy.indices || third !in heldBy.indices) {
@@ -131,12 +130,12 @@ internal class FollowedProportions(topology: ElementTopology, private val neighb
 		val longestSquared = maxOf(atFirst + atSecond, atSecond + atThird, atThird + atFirst)
 		val doubleArea = doubleAreaOf(first, second, third)
 
-		// Written so that a corner without a place drops the triangle too.
+		// Negated comparison also rejects NaN areas.
 		if (!(doubleArea > FLAT_TRIANGLE * longestSquared)) {
 			return
 		}
 
-		// Each side is weighted by the cotangent of the angle across from it.
+		// Weight each edge by the cotangent of the opposite angle.
 		addSide(second, third, atFirst / doubleArea)
 		addSide(third, first, atSecond / doubleArea)
 		addSide(first, second, atThird / doubleArea)
@@ -147,7 +146,7 @@ internal class FollowedProportions(topology: ElementTopology, private val neighb
 	}
 
 	/**
-	 * Adds a side's weight to its ends, leaving out an end on the outline.
+	 * Adds an edge's weight to its endpoints, skipping boundary vertices.
 	 *
 	 * @param Int    from   One end.
 	 * @param Int    to     The other end.
@@ -164,10 +163,10 @@ internal class FollowedProportions(topology: ElementTopology, private val neighb
 	}
 
 	/**
-	 * Weights the neighbors of a point on the outline or on a strand by how near they are.  A neighbor in the same place
-	 * leaves no spacing to follow, so the point then has no weights at all.
+	 * Weights a boundary or loose-edge vertex's neighbors by inverse edge length.  Coincident neighbors leave the vertex
+	 * unconstrained.
 	 *
-	 * @param Int pointIndex The point.
+	 * @param Int pointIndex The vertex index.
 	 */
 	private fun addAlongEdges(pointIndex: Int) {
 		val along = neighbors.of(pointIndex, lockBorders = false)

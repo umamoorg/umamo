@@ -62,8 +62,8 @@ private const val AREA_TAG = "uvArea"
 private val OPEN_SURFACE = Offset(200f, 200f)
 
 /**
- * Verifies that the UV editor shows the shared toolbar, registers its visibility, runs the tools in its own area, and
- * keeps the pointer from the surface underneath except while a gesture runs.
+ * Tests that the UV editor hosts the shared toolbar, registers its visibility toggle, scopes tool actions to its area,
+ * and blocks pointer input except during active gestures.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvEditorToolbarTest {
@@ -103,7 +103,7 @@ class UvEditorToolbarTest {
 		waitForIdle()
 	}
 
-	/** The area registers its toolbar where T finds it, and hiding it there takes the buttons away. */
+	/** Registers the toolbar with the area hub so toggling visibility hides and restores its buttons. */
 	@Test
 	fun theAreaRegistersItsToolbarAndHidesIt() =
 		runComposeUiTest {
@@ -122,7 +122,7 @@ class UvEditorToolbarTest {
 			onNodeWithContentDescription(grab).assertExists()
 		}
 
-	/** Pressing a button arms the tool in the area the toolbar is in, and pressing it again puts the tool down. */
+	/** Clicking a tool button arms the tool in this area; clicking it again disarms it. */
 	@Test
 	fun aButtonArmsItsToolInThisArea() =
 		runComposeUiTest {
@@ -153,7 +153,7 @@ class UvEditorToolbarTest {
 			assertNull(session.activeMeshOperator.value)
 		}
 
-	/** A brush armed from its button edits the UVs of this area, whose wheel then sizes the brush while the middle button still pans. */
+	/** Arming a brush from the toolbar edits this area's UVs and captures scroll-wheel resizing while middle-drag still pans. */
 	@Test
 	fun aBrushArmedFromItsButtonKeepsTheWheel() =
 		runComposeUiTest {
@@ -176,7 +176,7 @@ class UvEditorToolbarTest {
 			assertEquals(listOf(UV_AREA), service.zoomRequests, "with the brush down it zooms again")
 		}
 
-	/** A wheel turn or a middle drag on the toolbar, its gaps included, never moves the view; one beside it does. */
+	/** Scrolling or middle-dragging over the toolbar (including gaps) does not move the view; doing so on the surface does. */
 	@Test
 	fun thePointerOverTheToolbarNeverMovesTheView() =
 		runComposeUiTest {
@@ -198,7 +198,7 @@ class UvEditorToolbarTest {
 			assertTrue(service.panRequests.isNotEmpty(), "and pans")
 		}
 
-	/** While a gesture runs, a click over a button is the gesture's; once it ends, the button works again. */
+	/** While a gesture is active, clicks over toolbar buttons pass through to the gesture until it ends. */
 	@Test
 	fun aRunningGesturePassesThroughTheToolbar() =
 		runComposeUiTest {

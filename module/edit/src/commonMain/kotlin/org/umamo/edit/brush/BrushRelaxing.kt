@@ -4,25 +4,25 @@ import org.umamo.edit.ElementTopology
 import kotlin.math.abs
 
 /*
- * Evaluates the Relax brush, which moves the points under each dab toward a place that their neighbors give them.
+ * Evaluates the Relax brush, moving vertices inside each dab toward neighbor-derived target positions.
  */
 
 /**
- * Share of the way to its place that one dab moves a point at full strength.  Any more and neighboring points swap sides
- * with every dab instead of settling.
+ * Fraction of the step toward its target that one dab moves a vertex at full strength.  Higher values oscillate instead
+ * of converging.
  */
 private const val RELAX_SHARE_PER_DAB = 0.5
 
-/** Corners of one lattice cell, which tells a lattice's topology from a mesh's. */
+/** Vertex count of a lattice cell, distinguishing lattice topology from triangle meshes. */
 private const val LATTICE_CELL_CORNERS = 4
 
 private val HOLDS_STILL = IntArray(0)
 
 /**
- * The neighbors each point of a mesh or lattice is averaged with.
+ * Neighbor lists used by Relax for each vertex of a mesh or lattice.
  *
- * A point on the outline follows the outline alone, which keeps a narrow strip from closing up across its width.  A
- * lattice's corners and the ends of loose strands hold still, since averaging would only cut them short.
+ * Boundary vertices average only along the outline so narrow strips do not collapse across their width.  Lattice corners
+ * and loose-edge endpoints stay fixed so averaging does not truncate them.
  *
  * @param ElementTopology topology The topology to read.
  */
@@ -42,7 +42,7 @@ internal class RelaxNeighbors(topology: ElementTopology) {
 		isOnStrand = BooleanArray(topology.vertexCount) { pointIndex -> alongSides[pointIndex].isEmpty() && alongLooseEdges[pointIndex].isNotEmpty() }
 		neighbors =
 			List(topology.vertexCount) { pointIndex ->
-				// A loose edge does not pull on a point that has faces, so a strand never bends the outline it hangs from.
+				// Loose edges do not pull on vertices belonging to faces, keeping dangling edges from distorting the outline.
 				val averaged =
 					when {
 						pointIndex in corners -> HOLDS_STILL
@@ -51,48 +51,49 @@ internal class RelaxNeighbors(topology: ElementTopology) {
 						else -> alongLooseEdges[pointIndex]
 					}
 
-				// A single neighbor is no average, it would only draw the point in.
+				// A single neighbor would pull the vertex inward rather than average it.
 				if (averaged.size < 2) HOLDS_STILL else averaged
 			}
 	}
 
 	/**
-	 * Returns the points that [pointIndex] is averaged with.
+	 * Returns the neighbors averaged with [pointIndex].
 	 *
-	 * @param Int     pointIndex  The point.
-	 * @param Boolean lockBorders Whether the points on the outline hold still.
-	 * @return IntArray Their indices, or none when the point holds still.
+	 * @param Int     pointIndex  The vertex index.
+	 * @param Boolean lockBorders Whether boundary vertices stay fixed.
+	 * @return IntArray Neighbor indices, or empty when the vertex stays fixed.
 	 */
 	fun of(pointIndex: Int, lockBorders: Boolean): IntArray = if (lockBorders && isOnOutline[pointIndex]) HOLDS_STILL else neighbors[pointIndex]
 
 	/**
-	 * Whether [pointIndex] is on the outline of the mesh or of a hole in it.
+	 * Whether [pointIndex] lies on the mesh outline or a hole boundary.
 	 *
-	 * @param Int pointIndex The point.
+	 * @param Int pointIndex The vertex index.
 	 * @return Boolean True when it is.
 	 */
 	fun isOnOutline(pointIndex: Int): Boolean = isOnOutline[pointIndex]
 
 	/**
-	 * Whether [pointIndex] has loose edges and no faces.
+	 * Whether [pointIndex] belongs only to loose edges with no incident faces.
 	 *
-	 * @param Int pointIndex The point.
+	 * @param Int pointIndex The vertex index.
 	 * @return Boolean True when it does.
 	 */
 	fun isOnStrand(pointIndex: Int): Boolean = isOnStrand[pointIndex]
 }
 
 /**
- * What the Relax brush reads of a mesh or lattice besides where its points are, each part worked out on first use.
+ * Lazily computed topology and reference-shape guides used by the Relax brush.
  *
  * @param ElementTopology topology      The topology.
- * @param Function        followedShape Returns the points in the shape that the Geometry method follows, or null for none.
+ * @param Function        followedShape Returns vertex positions of the reference shape for Geometry relax, or null if
+ *                                      unavailable.
  */
 internal class RelaxGuides(topology: ElementTopology, followedShape: () -> FloatArray?) {
-	/** The neighbors each point is averaged with. */
+	/** Neighbor lists used for averaging each vertex. */
 	val neighbors: RelaxNeighbors by lazy(LazyThreadSafetyMode.PUBLICATION) { RelaxNeighbors(topology) }
 
-	/** What holds each point in place in the followed shape, or null when there is none for every point. */
+	/** Reference-shape weights per vertex, or null when no reference shape is available. */
 	val proportions: FollowedProportions? by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		followedShape()?.takeIf { shape -> shape.size == topology.vertexCount * 2 }?.let { shape -> FollowedProportions(topology, neighbors, shape) }
 	}
@@ -107,9 +108,9 @@ internal class RelaxGuides(topology: ElementTopology, followedShape: () -> Float
  */
 private fun neighborsAlong(edgeEndpoints: IntArray, pointCount: Int): List<IntArray> {
 	/**
-	 * Runs [visit] over the edges that join two different points of the mesh, once from each end.
+	 * Runs [visit] once from each end of every edge joining two distinct valid vertices.
 	 *
-	 * @param Function visit Called with a point and its neighbor.
+	 * @param Function visit Called with a vertex and its neighbor.
 	 */
 	fun forEachNeighbor(visit: (Int, Int) -> Unit) {
 		for (edgeIndex in 0 until edgeEndpoints.size / 2) {
@@ -133,10 +134,10 @@ private fun neighborsAlong(edgeEndpoints: IntArray, pointCount: Int): List<IntAr
 }
 
 /**
- * Finds the corner points of a lattice, which are the ones that only one cell has.
+ * Finds lattice corner vertices (those belonging to only one cell).
  *
  * @param ElementTopology topology The topology.
- * @return Set<Int> The corners, or none for a mesh.
+ * @return Set<Int> Corner vertex indices, or empty for triangle meshes.
  */
 private fun latticeCorners(topology: ElementTopology): Set<Int> {
 	if (topology.cornersPerFace != LATTICE_CELL_CORNERS) {
@@ -160,7 +161,7 @@ internal fun BrushStroke.relaxed(before: BrushMesh, dabs: List<BrushDab>, piece:
 	val neighborWay = DoubleArray(2)
 
 	return drawnToward(before, dabs, piece, RELAX_SHARE_PER_DAB) { mesh, _, pointIndex, way ->
-		// Every method keeps the same points still.
+		// All relax methods keep the same vertices fixed.
 		if (mesh.relaxGuides.neighbors.of(pointIndex, lockBorders).isNotEmpty()) {
 			when (relaxMethod) {
 				RelaxMethod.Laplacian -> mesh.wayToAverage(pointIndex, way)
@@ -172,10 +173,10 @@ internal fun BrushStroke.relaxed(before: BrushMesh, dabs: List<BrushDab>, piece:
 }
 
 /**
- * Writes the way from a point to the average of its neighbors.
+ * Writes the displacement from a vertex to the average of its neighbors.
  *
- * @param Int         pointIndex The point.
- * @param DoubleArray way        Where the way goes, which is zero for a point that holds still.
+ * @param Int         pointIndex The vertex index.
+ * @param DoubleArray way        Output (dx, dy) vector; zero for fixed vertices.
  */
 private fun BrushMesh.wayToAverage(pointIndex: Int, way: DoubleArray) {
 	var count = 0
@@ -185,7 +186,7 @@ private fun BrushMesh.wayToAverage(pointIndex: Int, way: DoubleArray) {
 		val offsetX = positions[neighbor * 2].toDouble() - positions[pointIndex * 2]
 		val offsetY = positions[neighbor * 2 + 1].toDouble() - positions[pointIndex * 2 + 1]
 
-		// A neighbor whose position could not be worked out has no say.
+		// Skip neighbors with non-finite positions.
 		if (offsetX.isFinite() && offsetY.isFinite()) {
 			way[0] += offsetX
 			way[1] += offsetY
@@ -200,12 +201,12 @@ private fun BrushMesh.wayToAverage(pointIndex: Int, way: DoubleArray) {
 }
 
 /**
- * Writes the way that smooths a point without drawing it in: half of how its way to the average differs from its
- * neighbors' own.  Where a whole curve would draw in alike, nothing is left of it.
+ * Writes the HC-style displacement that relaxes a vertex without shrinking: half the difference between its own
+ * Laplacian step and the average of its neighbors' steps.
  *
- * @param Int         pointIndex  The point.
- * @param DoubleArray way         Where the way goes.
- * @param DoubleArray neighborWay Two numbers to work with.
+ * @param Int         pointIndex  The vertex index.
+ * @param DoubleArray way         Output (dx, dy) vector.
+ * @param DoubleArray neighborWay Scratch buffer of length 2.
  */
 private fun BrushMesh.wayWithoutShrinking(pointIndex: Int, way: DoubleArray, neighborWay: DoubleArray) {
 	var sumX = 0.0
@@ -230,10 +231,10 @@ private fun BrushMesh.wayWithoutShrinking(pointIndex: Int, way: DoubleArray, nei
 }
 
 /**
- * Writes the way from a point to where the neighbors that hold it in the followed shape would have it.
+ * Writes the displacement from a vertex toward the weighted position implied by the reference shape.
  *
- * @param Int         pointIndex The point.
- * @param DoubleArray way        Where the way goes, left as it is when there is no such place.
+ * @param Int         pointIndex The vertex index.
+ * @param DoubleArray way        Output (dx, dy) vector, left unchanged when no reference weights exist.
  */
 private fun BrushMesh.wayToFollowedPlace(pointIndex: Int, way: DoubleArray) {
 	val heldBy = relaxGuides.proportions?.of(pointIndex) ?: return
@@ -250,7 +251,7 @@ private fun BrushMesh.wayToFollowedPlace(pointIndex: Int, way: DoubleArray) {
 		if (offsetX.isFinite() && offsetY.isFinite()) {
 			sumX += offsetX * weight
 			sumY += offsetY * weight
-			// By size, so that weights below zero cannot make the way longer than the neighbors are far.
+			// Normalize by magnitude so negative cotangent weights cannot amplify the step past neighbor distances.
 			total += abs(weight)
 		}
 	}

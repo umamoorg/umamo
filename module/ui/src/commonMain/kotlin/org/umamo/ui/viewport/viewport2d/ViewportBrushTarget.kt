@@ -24,8 +24,8 @@ import org.umamo.ui.viewport.gizmo.BrushCapture
 import org.umamo.ui.viewport.gizmo.BrushTarget
 
 /**
- * What brushes edit in a 2D viewport: the points of the meshes or lattices in the edit, in world space.  They land as the
- * Grab operator's do, at rest in Edit mode and as pending forms in Pose mode.
+ * Brush target for a 2D viewport, editing mesh or lattice vertices in world space.  Applies edits the same way as Grab:
+ * at rest in Edit mode and as pending forms in Pose mode.
  *
  * @param EditorSession    session        The session owning the model and the selection.
  * @param MeshDrivePreview preview        Shows uncommitted strokes.
@@ -79,7 +79,7 @@ internal class ViewportBrushTarget(
 }
 
 /**
- * The meshes or lattices under edit as a stroke in a 2D viewport was pressed over them.
+ * Captured mesh or lattice geometry at pointer press for a 2D viewport brush stroke.
  *
  * @param EditGeometryCapture captured  The session geometry at pointer press.
  * @param PuppetTextures?     textures  The document's decoded atlas pages, or null when there are none.

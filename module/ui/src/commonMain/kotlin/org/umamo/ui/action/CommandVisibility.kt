@@ -13,10 +13,10 @@ import org.umamo.ui.workspace.SpaceKind
 internal fun Command.isOfferedIn(kind: SpaceKind?): Boolean = spaces.appliesIn(kind) && isAvailable()
 
 /**
- * Reports whether this command works on [surface] right now, for a button that belongs to that surface.
+ * Reports whether this command applies to [surface] and is currently available.
  *
- * @param HoveredSurface surface The surface the button belongs to, which it runs the command with.
- * @return Boolean True when the button is enabled.
+ * @param HoveredSurface surface The target surface for dispatch.
+ * @return Boolean True when the command is offered on [surface].
  */
 internal fun Command.isOfferedIn(surface: HoveredSurface): Boolean = spaces.appliesIn(surface.kind) && isAvailable(surface)
 

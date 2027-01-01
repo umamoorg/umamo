@@ -12,19 +12,19 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.viewport.BrushSettings
 
 /*
- * What a brush stroke edits, and the computation every target shares.  The stroke itself only moves points
- * (org.umamo.edit.brush); a target says which points an area offers and how moved ones are shown and stored.
+ * Target interface and shared computation for brush strokes.  The stroke engine only moves points
+ * (org.umamo.edit.brush); each target defines which points are editable and how results are previewed and stored.
  */
 
 /**
- * What the brushes of one area edit.  Called on the UI thread.
+ * Editable brush target for a single area.  Called on the UI thread.
  *
- * @param TShare  What one moved mesh comes to in the model.
- * @param TResult What a whole stroke comes to in the model.
+ * @param TShare  Per-mesh model payload produced by a stroke.
+ * @param TResult Combined model payload for a complete stroke.
  */
 internal interface BrushTarget<TShare : Any, TResult : Any> {
 	/**
-	 * Captures what a stroke pressed now can reach.
+	 * Captures the editable meshes for a new stroke.
 	 *
 	 * @param BrushSettings settings The brush's settings.
 	 * @return BrushCapture The capture.
@@ -32,38 +32,38 @@ internal interface BrushTarget<TShare : Any, TResult : Any> {
 	fun capture(settings: BrushSettings): BrushCapture<TShare, TResult>
 
 	/**
-	 * Shows an uncommitted result in place of the one before it.
+	 * Previews an uncommitted stroke result.
 	 *
 	 * @param PuppetModel baseModel The model the result was folded onto, which a commit may have replaced since.
 	 * @param TResult     result    The result.
 	 */
 	fun show(baseModel: PuppetModel, result: TResult)
 
-	/** Takes down what [show] put up and goes back to showing the committed model. */
+	/** Clears the preview shown by [show] and restores the committed model. */
 	fun clear()
 }
 
 /**
- * The meshes a stroke was pressed over, and how their moved points land in the model.  It never changes, and the
- * operation strip keeps it to run the stroke again.
+ * Immutable snapshot of the meshes targeted by a stroke and how moved vertices map back to the model.  Retained by
+ * the operation strip for re-execution.
  *
- * @param TShare  What one moved mesh comes to in the model.
- * @param TResult What a whole stroke comes to in the model.
+ * @param TShare  Per-mesh model payload produced by a stroke.
+ * @param TResult Combined model payload for a complete stroke.
  */
 internal interface BrushCapture<TShare : Any, TResult : Any> {
-	/** The meshes as they were at the press. */
+	/** The meshes captured at pointer press. */
 	val meshes: List<BrushMesh>
 
 	/**
-	 * Converts one moved mesh to what the model stores.  Pure, and called from any thread for several meshes at once.
+	 * Converts one modified mesh into its model payload.  Pure and safe to call concurrently across threads.
 	 *
-	 * @param MovedMesh moved The mesh, with at least one moved point.
-	 * @return TShare Its share of the result.
+	 * @param MovedMesh moved The modified mesh (at least one vertex moved).
+	 * @return TShare The per-mesh payload.
 	 */
 	fun shareOf(moved: MovedMesh): TShare
 
 	/**
-	 * Gathers the shares and folds them onto [baseModel].  Pure, and called from any thread.
+	 * Combines per-mesh payloads and folds them onto [baseModel].  Pure and safe to call from any thread.
 	 *
 	 * @param PuppetModel     baseModel The model.
 	 * @param List<MovedMesh> moved     The moved meshes, in the order of [meshes].
@@ -84,7 +84,7 @@ internal interface BrushCapture<TShare : Any, TResult : Any> {
 	fun commit(session: EditorSession, result: TResult, moved: List<MovedMesh>, kind: ElementEditKind): Boolean
 
 	/**
-	 * Puts the result of running the stroke again in place of the one its step holds.
+	 * Replaces the stroke's committed undo step with a recomputed result.
 	 *
 	 * @param EditorSession       session The editor session.
 	 * @param AdjustableOperation record  The record the rerun was given.
@@ -94,10 +94,10 @@ internal interface BrushCapture<TShare : Any, TResult : Any> {
 }
 
 /**
- * One computation of a stroke, as the UI thread asks for it.
+ * A single stroke computation request issued by the UI thread.
  *
- * @property BrushPass    pass      What to compute, and where an earlier result left off.
- * @property BrushCapture capture   The meshes the stroke was pressed over.
+ * @property BrushPass    pass      The pass parameters and prior progress.
+ * @property BrushCapture capture   The captured target meshes.
  * @property PuppetModel  baseModel The model the result folds onto.
  */
 internal class BrushStrokeRequest<TShare : Any, TResult : Any>(
@@ -109,10 +109,10 @@ internal class BrushStrokeRequest<TShare : Any, TResult : Any>(
 /**
  * One computed stroke.
  *
- * @property TResult         landed   What it comes to in the model.
- * @property List<MovedMesh> moved    The meshes with points somewhere else than at the press.  Empty when the stroke
- *                                    changed nothing and records no step.
- * @property BrushProgress   progress Where the next request can go on from.
+ * @property TResult         landed   The combined model payload.
+ * @property List<MovedMesh> moved    Meshes with vertices displaced from their press positions; empty when nothing
+ *                                    changed and no undo step is recorded.
+ * @property BrushProgress   progress The progress snapshot for subsequent requests.
  */
 internal class BrushStrokeResult<TResult : Any>(
 	val landed: TResult,
@@ -121,10 +121,10 @@ internal class BrushStrokeResult<TResult : Any>(
 )
 
 /**
- * One mesh as a request computed it.
+ * Result of computing a single mesh in a request.
  *
  * @property MovedMesh mesh  The mesh after the pass.
- * @property TShare?   share What it comes to in the model, or null when nothing of it moved.
+ * @property TShare?   share The per-mesh model payload, or null if no vertex moved.
  */
 private class ComputedMesh<TShare : Any>(
 	val mesh: MovedMesh,
@@ -132,9 +132,9 @@ private class ComputedMesh<TShare : Any>(
 )
 
 /**
- * Computes one mesh of the request.  Safe to run for several meshes at once.
+ * Computes one mesh of the request.  Safe to run concurrently across meshes.
  *
- * @param BrushedMesh mesh The mesh as the earlier result left it.
+ * @param BrushedMesh mesh The mesh state from the previous progress snapshot.
  * @return ComputedMesh The mesh after the pass.
  */
 private fun <TShare : Any> BrushStrokeRequest<TShare, *>.computed(mesh: BrushedMesh): ComputedMesh<TShare> {
@@ -160,7 +160,7 @@ private fun <TShare : Any, TResult : Any> BrushStrokeRequest<TShare, TResult>.re
 }
 
 /**
- * Computes a stroke one mesh after another.
+ * Computes a stroke sequentially across meshes.
  *
  * @param BrushStrokeRequest request The request.
  * @return BrushStrokeResult The result.
@@ -169,11 +169,11 @@ internal fun <TShare : Any, TResult : Any> computeBrushStroke(request: BrushStro
 	request.resultOf(request.pass.progress.meshes.map { mesh -> request.computed(mesh) })
 
 /**
- * Computes a stroke with its meshes in parallel chunks on the caller's dispatcher, weighted by how many points each has.
- * The result is the same as [computeBrushStroke]'s, element for element.
+ * Computes a stroke in parallel chunks weighted by vertex count on the caller's dispatcher.  Produces the same
+ * element-by-element result as [computeBrushStroke].
  *
  * @param BrushStrokeRequest request        The request.
- * @param Int                minChunkWeight The least weight a chunk carries (tests lower it to force chunking).
+ * @param Int                minChunkWeight Minimum total weight per chunk (lowered in tests to force chunking).
  * @return BrushStrokeResult The result.
  */
 internal suspend fun <TShare : Any, TResult : Any> computeBrushStrokeParallel(request: BrushStrokeRequest<TShare, TResult>, minChunkWeight: Int = DRIVE_MIN_CHUNK_WEIGHT): BrushStrokeResult<TResult> =

@@ -62,7 +62,7 @@ private const val BRUSH_PROBE_TAG = "[brush-perf]"
 /** The viewport the probe transforms in. */
 private const val PROBE_AREA = "brush-perf"
 
-/** The side in texels of the page the probe lays every mesh's UVs over. */
+/** Side length in texels of the synthetic atlas page used to lay out all mesh UVs. */
 private const val PROBE_PAGE_SIDE = 4096
 
 /**
@@ -193,12 +193,12 @@ class BrushPerfProbeTest {
 			}
 
 		for ((brush, method, radiusPx) in painted) {
-			// Captured anew, so the first event works out everything a fresh press does.
+			// Recapture per case so the first event includes fresh-press setup work.
 			timeALongStroke(brush, method, radiusPx, brushCaptureOf(captureEditGeometry(session)), model)
 		}
 	}
 
-	/** Times the same long stroke over the UVs of every mesh, as if all of them were on one page, with what its press captures. */
+	/** Times a long stroke over all mesh UVs placed on a single synthetic page, including press capture. */
 	@Test
 	fun probeALongStrokeOverUvs() {
 		val session = EditorSession(restModel())
@@ -252,7 +252,7 @@ class BrushPerfProbeTest {
 		report("$radiusPx px, $name, every event of ${samples.size}, the worker: first %.2f ms, median %.2f ms, slowest %.2f ms, last %.2f ms".format(eventTimes.first() / 1e6, sorted[sorted.size / 2] / 1e6, sorted.last() / 1e6, eventTimes.last() / 1e6))
 		gesture.follow(samples.last(), radiusPx)
 
-		// A request works its dabs out once, so every timed run takes a fresh one.
+		// Each request caches its computed dabs, so create a fresh request per timed run.
 		fun last() = gesture.request(model)
 
 		fun whole() = BrushStrokeRequest(BrushPass(brush, gesture.stroke, meshes), pressed, model)

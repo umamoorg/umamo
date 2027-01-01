@@ -104,9 +104,8 @@ private fun UvSnapKind.readsShownMeshes(): Boolean =
 
 /**
  * Drops a UV operator latched in [areaId], or a select tool or brush armed there, while the area's surface holds none
- * of the edit's meshes, with the notice the requests answer with.  The overlay parts that would resolve them
- * are not mounted over such a surface, so left in place they would hold the area's pan and zoom off until
- * Escape.
+ * of the edit's meshes, with the notice the requests answer with.  The overlay handlers that would resolve them
+ * are not mounted over such a surface, so leaving them armed would block pan and zoom until Escape.
  *
  * @param String        areaId  The overlay's area.
  * @param EditorSession session The session owning the latches.

@@ -1,14 +1,14 @@
 package org.umamo.edit.brush
 
-/** How the Relax brush chooses the place it moves a point toward. */
+/** Target selection method used by the Relax brush. */
 enum class RelaxMethod {
-	/** The average of its neighbors, which evens out the spacing of the points. */
+	/** Moves vertices toward the average of their neighbors, evening out spacing. */
 	Laplacian,
 
-	/** The average of its neighbors, less the way they are all going, which smooths without shrinking the mesh. */
+	/** Subtracts the average neighbor displacement from the Laplacian step, relaxing without shrinking the mesh. */
 	Hc,
 
-	/** The place it has among its neighbors in another shape of the mesh, which undoes stretching. */
+	/** Preserves each vertex's relative position within its reference shape, counteracting stretching. */
 	Geometry,
 }
 
@@ -17,9 +17,9 @@ val RelaxMethod.choiceKey: String
 	get() = name.lowercase()
 
 /**
- * Finds the method that a stored key names.
+ * Resolves the [RelaxMethod] matching a stored [RelaxMethod.choiceKey].
  *
  * @param String key The method's [RelaxMethod.choiceKey].
- * @return RelaxMethod? The method, or null for a key that no method has.
+ * @return RelaxMethod? The matching method, or null if unknown.
  */
 fun relaxMethodOf(key: String): RelaxMethod? = RelaxMethod.entries.firstOrNull { method -> method.choiceKey == key }

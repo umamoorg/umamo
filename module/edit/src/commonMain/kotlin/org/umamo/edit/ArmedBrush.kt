@@ -8,7 +8,7 @@ enum class BrushKind {
 	/** Pushes points along the stroke direction as the brush moves over them. */
 	Push,
 
-	/** Evens out the spacing of the points inside the brush radius. */
+	/** Evens out vertex spacing inside the brush radius. */
 	Relax,
 
 	/** Pulls points toward the brush center. */
@@ -32,8 +32,8 @@ val BrushKind.hasRelaxMethods: Boolean
 		}
 
 /**
- * Whether every dab does its work where it lands, so that a click already changes something and holding still goes on
- * with it.  The other brushes carry points along with the pointer and do nothing until it moves.
+ * Whether each dab acts directly at its landing position, so a click modifies the mesh and holding still continues
+ * applying it.  Moving brushes drag vertices along the pointer path and have no effect until it moves.
  */
 val BrushKind.worksInPlace: Boolean
 	get() =
@@ -48,7 +48,7 @@ val BrushKind.worksInPlace: Boolean
  *
  * @property BrushKind brush    The armed brush kind.
  * @property String    areaId   The area where this brush is active.
- * @property Boolean   editsUvs Whether the area is a UV editor, where the brush moves meshes' UVs instead of the points of
- *                              meshes and lattices.
+ * @property Boolean   editsUvs Whether the area is a UV editor, where the brush edits UVs rather than mesh or lattice
+ *                              positions.
  */
 data class ArmedBrush(val brush: BrushKind, val areaId: String, val editsUvs: Boolean = false)

@@ -13,12 +13,12 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Tests that a stroke computed pass by pass comes out as it does at once, for every brush. */
+/** Tests that incremental brush passes match single-pass evaluation for every brush. */
 class BrushProgressTest {
-	/** Every brush, with each method it has. */
+	/** Every brush paired with each relax method it supports. */
 	private val painted = BrushKind.entries.flatMap { brush -> (if (brush.hasRelaxMethods) RelaxMethod.entries else listOf(RelaxMethod.Laplacian)).map { method -> brush to method } }
 
-	/** Four rough grids of triangles that overlap a little, each with another shape to follow and some points that may not move. */
+	/** Four slightly overlapping triangle grids, each with a guide shape and pinned vertices. */
 	private val meshes: List<BrushMesh> =
 		Random(20270101).let { random ->
 			List(4) { meshIndex ->
@@ -31,13 +31,13 @@ class BrushProgressTest {
 			}
 		}
 
-	/** A wandering path whose size changes along it, with some samples held. */
+	/** Generates a variable-radius sample path with occasional held samples. */
 	private fun path(seed: Int): List<BrushSample> = Random(seed).let { random -> List(20) { BrushSample(random.nextFloat() * 120f, random.nextFloat() * 40f, 10f + random.nextFloat() * 15f, isHeld = random.nextInt(5) == 0) } }
 
-	/** Computes every mesh of a pass, last mesh first, since no order is promised. */
+	/** Evaluates every mesh in the pass in reverse order to verify order independence. */
 	private fun BrushPass.computedAll(): List<MovedMesh> = progress.meshes.reversed().map { mesh -> computed(mesh) }.reversed()
 
-	/** The dabs of a whole stroke applied to one mesh by the brushes' own math. */
+	/** Evaluates a full stroke against one mesh using the underlying brush implementation. */
 	private fun byItsOwnMath(brush: BrushKind, stroke: BrushStroke, mesh: BrushMesh, piece: BrushPiece?): FloatArray {
 		if (brush == BrushKind.Grab) {
 			return stroke.grabbed(mesh, piece)
@@ -70,7 +70,7 @@ class BrushProgressTest {
 							assertEquals(expected.moved, computed[slot].moved, name)
 						}
 
-						// Some results come too late to go on from, as when the drive worker skips a request.
+						// Skip periodic updates to mirror worker coalescing when a newer request arrives.
 						if (sampleCount % 3 != 0) {
 							progress = pass.progressAfter(computed)
 						}
@@ -110,7 +110,7 @@ class BrushProgressTest {
 		}
 	}
 
-	/** The last bit of the way to the pointer shows, and the next pass does not start from it. */
+	/** The trailing partial step is included in the displayed output but excluded from the next pass's baseline. */
 	@Test
 	fun theUnfinishedStepIsNotCarriedOver() {
 		val stroke = BrushStroke(listOf(BrushSample(20f, 20f, 15f), BrushSample(30f, 20f, 15f)), 1f, ProportionalFalloff.Smooth)
@@ -135,7 +135,7 @@ class BrushProgressTest {
 		assertTrue(back.all { mesh -> mesh.moved.isEmpty() }, "back where it was pressed, it moves nothing")
 	}
 
-	/** A point without a place is never reached, and its NaN does not count as a move. */
+	/** Vertices with NaN coordinates are skipped and not reported as moved. */
 	@Test
 	fun aPointWithoutAPlaceHasNotMoved() {
 		val mesh = BrushMesh(floatArrayOf(0f, 0f, Float.NaN, Float.NaN, 8f, 0f), ElementTopology.ofTriangles(3, intArrayOf(0, 1, 2)))

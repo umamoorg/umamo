@@ -20,12 +20,12 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** What each point is averaged with under the Relax brush, and what its dabs make of a mesh or lattice. */
+/** Tests Relax brush neighbor averaging and deformation behavior on meshes and lattices. */
 class BrushRelaxingTest {
-	/** A square of points 10 apart, [side] of them each way, row by row. */
+	/** Builds a [side] × [side] grid of positions spaced 10 units apart, row-major. */
 	private fun gridPositions(side: Int): FloatArray = FloatArray(side * side * 2) { slot -> (if (slot % 2 == 0) slot / 2 % side else slot / 2 / side) * 10f }
 
-	/** The triangles of such a square, two per cell, leaving out [holes]. */
+	/** Builds two triangles per cell for a [side] × [side] grid, omitting cell indices in [holes]. */
 	private fun gridTriangles(side: Int, holes: Set<Int> = emptySet()): IntArray =
 		(0 until (side - 1) * (side - 1))
 			.filter { cell -> cell !in holes }
@@ -34,7 +34,7 @@ class BrushRelaxingTest {
 				listOf(corner, corner + 1, corner + side + 1, corner, corner + side + 1, corner + side)
 			}.toIntArray()
 
-	/** A held stroke of [dabCount] dabs over everything near the origin, with one and the same strength at every point. */
+	/** Builds a held stroke of [dabCount] dabs at the origin with constant falloff covering the test geometry. */
 	private fun evenStroke(dabCount: Int = 1, strength: Float = 1f, lockBorders: Boolean = false, method: RelaxMethod = RelaxMethod.Laplacian): BrushStroke =
 		BrushStroke(List(dabCount) { dabIndex -> BrushSample(0f, 0f, 1000f, isHeld = dabIndex > 0) }, strength, ProportionalFalloff.Constant, lockBorders = lockBorders, relaxMethod = method)
 
@@ -42,7 +42,7 @@ class BrushRelaxingTest {
 
 	private fun FloatArray.point(pointIndex: Int): Pair<Float, Float> = this[pointIndex * 2] to this[pointIndex * 2 + 1]
 
-	/** The point halfway between where [pointIndex] is in [positions] and the average of [neighbors] there. */
+	/** Returns the midpoint between vertex [pointIndex] and the centroid of [neighbors]. */
 	private fun halfwayToAverage(positions: FloatArray, pointIndex: Int, vararg neighbors: Int): Pair<Float, Float> {
 		val (x, y) = positions.point(pointIndex)
 		val averageX = neighbors.map { neighbor -> positions.point(neighbor).first }.average().toFloat()
@@ -56,12 +56,12 @@ class BrushRelaxingTest {
 		assertEquals(expected.second, actual.second, 1e-4f, "$message, y")
 	}
 
-	/** Moves every point of [positions] by up to 3 each way. */
+	/** Jitters every coordinate in [positions] uniformly within [-3, 3]. */
 	private fun shaken(positions: FloatArray, seed: Int = 1): FloatArray = Random(seed).let { random -> FloatArray(positions.size) { slot -> positions[slot] + random.nextFloat() * 6f - 3f } }
 
 	//   0 - 1 - 2
 	//   | \ | \ |
-	//   3 - 4 - 5     and a strand of loose edges 5 - 9 - 10, with 11 alone
+	//   3 - 4 - 5     plus a loose strand 5 - 9 - 10 and isolated vertex 11
 	//   | \ | \ |
 	//   6 - 7 - 8
 	private val meshWithStrand =
@@ -70,10 +70,10 @@ class BrushRelaxingTest {
 			ElementTopology(12, gridTriangles(3), 3, intArrayOf(5, 9, 9, 10)),
 		)
 
-	/** The same points and faces, following [shape] with the Geometry method. */
+	/** Copies this mesh with [shape] as the guide shape for the Geometry relax method. */
 	private fun BrushMesh.following(shape: FloatArray): BrushMesh = BrushMesh(positions, topology, canMove) { shape }
 
-	/** [positions] turned, resized by [scaleX] and [scaleY], and moved. */
+	/** Rotates, scales by ([scaleX], [scaleY]), and translates [positions]. */
 	private fun placedElsewhere(positions: FloatArray, scaleX: Float, scaleY: Float): FloatArray =
 		FloatArray(positions.size) { slot ->
 			val x = positions[slot / 2 * 2] * scaleX
@@ -82,17 +82,17 @@ class BrushRelaxingTest {
 			if (slot % 2 == 0) 0.6f * x - 0.8f * y + 70f else 0.8f * x + 0.6f * y - 20f
 		}
 
-	/** The longest way from any point of [expected] to the same one of [actual]. */
+	/** Returns the maximum Euclidean distance between corresponding vertices of [expected] and [actual]. */
 	private fun farthestApart(expected: FloatArray, actual: FloatArray): Float =
 		(0 until expected.size / 2).maxOf { pointIndex -> hypot(expected[pointIndex * 2] - actual[pointIndex * 2], expected[pointIndex * 2 + 1] - actual[pointIndex * 2 + 1]) }
 
-	/** The area that the triangles of [mesh] cover. */
+	/** Returns the total unsigned area of [mesh]'s triangles. */
 	private fun areaOf(mesh: BrushMesh): Float =
 		mesh.topology.faceCorners.toList().chunked(3).map { corners -> corners.map { corner -> mesh.positions.point(corner) } }.map { (first, second, third) ->
 			abs((second.first - first.first) * (third.second - first.second) - (second.second - first.second) * (third.first - first.first)) / 2f
 		}.sum()
 
-	/** A round mesh 100 across: a middle point and [rings] rings around it, of [around] points each. */
+	/** Builds a circular mesh of diameter 100 with a center vertex and [rings] concentric rings of [around] vertices. */
 	private fun roundMesh(rings: Int = 5, around: Int = 48): BrushMesh {
 		val positions =
 			FloatArray((1 + rings * around) * 2) { slot ->
@@ -142,7 +142,7 @@ class BrushRelaxingTest {
 
 	@Test
 	fun theEdgeOfAHoleIsAnOutlineToo() {
-		// The middle cell of three by three is open, between points 5, 6, 9, and 10.
+		// Omit the center cell of the 3 × 3 grid, creating a hole bounded by vertices 5, 6, 9, and 10.
 		val mesh = BrushMesh(shaken(gridPositions(4)), ElementTopology.ofTriangles(16, gridTriangles(4, holes = setOf(4))))
 
 		assertPoint(halfwayToAverage(mesh.positions, 5, 6, 9), evenStroke().relaxedWhole(mesh).positions.point(5), "along the hole")
@@ -166,7 +166,7 @@ class BrushRelaxingTest {
 		assertEquals(setOf(5, 6, 9, 10), (0 until 16).filterTo(HashSet()) { pointIndex -> locked.point(pointIndex) != before.point(pointIndex) }, "with its borders locked")
 	}
 
-	/** Rounding must not creep in either, or a stroke over an even lattice would record a step that shows nothing. */
+	/** Rounding drift must not alter a regular lattice, or a stroke over one would record a no-op undo step. */
 	@Test
 	fun anEvenLatticeStaysAsItIs() {
 		for (method in RelaxMethod.entries) {
@@ -185,14 +185,14 @@ class BrushRelaxingTest {
 		val before = meshWithStrand.positions
 		val after = evenStroke(method = RelaxMethod.Hc).relaxedWhole(meshWithStrand).positions
 
-		/** The way from [pointIndex] to the average of [neighbors]. */
+		/** Returns the offset from vertex [pointIndex] to the centroid of [neighbors]. */
 		fun wayToAverage(pointIndex: Int, vararg neighbors: Int): Pair<Float, Float> {
 			val halfway = halfwayToAverage(before, pointIndex, *neighbors)
 
 			return (halfway.first - before[pointIndex * 2]) * 2f to (halfway.second - before[pointIndex * 2 + 1]) * 2f
 		}
 
-		/** Where a point lands whose own way is [own] and whose neighbors' ways are [others]. */
+		/** Returns the HC-relaxed position for vertex [pointIndex] given its Laplacian offset [own] and neighbors' offsets [others]. */
 		fun landing(pointIndex: Int, own: Pair<Float, Float>, others: List<Pair<Float, Float>>): Pair<Float, Float> =
 			before[pointIndex * 2] + (own.first - others.map { way -> way.first }.average().toFloat()) / 4f to
 				before[pointIndex * 2 + 1] + (own.second - others.map { way -> way.second }.average().toFloat()) / 4f
@@ -216,14 +216,14 @@ class BrushRelaxingTest {
 		assertTrue(areaLeft(RelaxMethod.Hc) in 0.99f..1.01f, "got ${areaLeft(RelaxMethod.Hc)}")
 	}
 
-	/** An uneven layout, so that no point is at the average of its neighbors. */
+	/** Irregular 7 × 7 layout where vertices do not coincide with their neighbor centroids. */
 	private val unevenLayout = shaken(gridPositions(7), seed = 9)
 
 	@Test
 	fun geometryBringsAMeshBackToTheProportionsItFollows() {
 		val topology = ElementTopology.ofTriangles(49, gridTriangles(7))
 		val isOnEdge = { pointIndex: Int -> pointIndex % 7 == 0 || pointIndex % 7 == 6 || pointIndex / 7 == 0 || pointIndex / 7 == 6 }
-		// Pushed to one side in the middle, as a brush leaves it.
+		// Displace interior vertices with a Gaussian bump.
 		val distorted =
 			FloatArray(98) { slot ->
 				val (x, y) = unevenLayout.point(slot / 2)
@@ -236,7 +236,7 @@ class BrushRelaxingTest {
 		assertTrue(farthestApart(unevenLayout, relaxed(RelaxMethod.Laplacian)) > 1f, "fixture: averaging alone does not")
 	}
 
-	/** Its outline too, where it is straight, however unevenly the points are spaced along it. */
+	/** Straight boundary segments remain fixed regardless of uneven vertex spacing along them. */
 	@Test
 	fun geometryLeavesAMatchingMeshAsItIs() {
 		val columns = floatArrayOf(0f, 4f, 18f, 25f, 60f)
@@ -248,7 +248,7 @@ class BrushRelaxingTest {
 		assertTrue(farthestApart(positions, evenStroke(50, method = RelaxMethod.Geometry).relaxedWhole(lattice).positions) < 1e-3f, "a lattice")
 		assertTrue(farthestApart(positions, evenStroke(50).relaxedWhole(lattice).positions) > 1f, "fixture: averaging alone does not")
 
-		// Only a lattice's corners hold still, so one dab is all a mesh's leave to look at.
+		// Only the four corners are fixed on a triangle mesh, so check a single dab.
 		val mesh = follow(ElementTopology.ofTriangles(25, gridTriangles(5)))
 		val after = evenStroke(method = RelaxMethod.Geometry).relaxedWhole(mesh).positions
 		assertEquals(setOf(0, 4, 20, 24), (0 until 25).filterTo(HashSet()) { pointIndex -> hypot(after[pointIndex * 2] - positions[pointIndex * 2], after[pointIndex * 2 + 1] - positions[pointIndex * 2 + 1]) > 1e-3f }, "a mesh")
@@ -269,7 +269,7 @@ class BrushRelaxingTest {
 		assertTrue(farthestApart(after, stroke.relaxedWhole(mesh.following(placedElsewhere(unevenLayout, 2f, 1f))).positions) > 1f, "twice as wide is another shape")
 	}
 
-	/** The points of a lattice cell are held across it as well as along its sides, or a slanted lattice would pull itself straight. */
+	/** Cross-cell constraints preserve shear so a slanted lattice relaxes back to its guide shape rather than straightening. */
 	@Test
 	fun geometryBringsALatticeBackToASlantedForm() {
 		val form = FloatArray(50) { slot -> gridPositions(5)[slot] + if (slot % 2 == 0) slot / 2 / 5 * 7f + (slot / 2 / 5) * (slot / 2 % 5) * 2f else 0f }
@@ -279,7 +279,7 @@ class BrushRelaxingTest {
 		assertTrue(farthestApart(form, evenStroke(200, lockBorders = true, method = RelaxMethod.Geometry).relaxedWhole(lattice).positions) < 1e-2f)
 	}
 
-	/** An even form asks for even spacing, which is what averaging gives. */
+	/** With a regular guide shape, Geometry relax matches Laplacian averaging. */
 	@Test
 	fun geometryOverAnEvenLatticeIsAveraging() {
 		val lattice = BrushMesh(shaken(gridPositions(5)), ElementTopology.ofLattice(WarpLatticeLayout(4, 4))) { gridPositions(5) }
@@ -287,7 +287,7 @@ class BrushRelaxingTest {
 		assertTrue(farthestApart(evenStroke(5).relaxedWhole(lattice).positions, evenStroke(5, method = RelaxMethod.Geometry).relaxedWhole(lattice).positions) < 1e-3f)
 	}
 
-	/** The angles across from the outline of a mesh with a thin outer row are obtuse, which must not drive its points apart. */
+	/** Obtuse angles along a thin boundary strip must not destabilize Geometry relax. */
 	@Test
 	fun geometrySettlesOverThinTrianglesAlongTheOutline() {
 		val length = 10
@@ -337,7 +337,7 @@ class BrushRelaxingTest {
 		assertPoint(30f to 0f, evenStroke(30, method = RelaxMethod.Geometry).relaxedWhole(strand).positions.point(1), "three quarters of the way along")
 	}
 
-	/** What holds for the way a stroke is made holds whichever method finds the places. */
+	/** Stroke-level rules (selection mask, locked borders, connected-only, zero strength) hold for every relax method. */
 	@Test
 	fun everyMethodKeepsToTheSamePoints() {
 		val shape = shaken(meshWithStrand.positions, seed = 5)
@@ -370,7 +370,7 @@ class BrushRelaxingTest {
 		for (method in RelaxMethod.entries) {
 			assertTrue(evenStroke(5, method = method).relaxedWhole(repeated).positions.all { value -> value.isFinite() }, "$method: triangles that repeat")
 
-			// Once in the mesh, and once in the shape it follows.
+			// Test NaN once in the mesh positions and once in the guide shape.
 			for (mesh in listOf(BrushMesh(withoutAPlace, meshWithStrand.topology) { meshWithStrand.positions }, meshWithStrand.following(withoutAPlace))) {
 				val after = evenStroke(5, method = method).relaxedWhole(mesh).positions
 				assertTrue((1 until 12).all { pointIndex -> after[pointIndex * 2].isFinite() && after[pointIndex * 2 + 1].isFinite() }, "$method: a point without a place")
@@ -418,7 +418,7 @@ class BrushRelaxingTest {
 		assertEquals(listOf(4), (0 until 12).filter { pointIndex -> after.point(pointIndex) != held.positions.point(pointIndex) })
 	}
 
-	/** Every point of a strip one cell high is on the outline, and averaging across would draw its two sides together. */
+	/** Every vertex of a one-cell-high strip is on the boundary, so averaging must not collapse its width. */
 	@Test
 	fun aThinStripKeepsItsWidth() {
 		val length = 12
@@ -455,7 +455,7 @@ class BrushRelaxingTest {
 		assertTrue(after[0].isNaN() && after[1] == positions[1], "nothing reaches the point itself")
 	}
 
-	/** Triangles that repeat a point, name one twice, or name none of the mesh's must not break the averages. */
+	/** Duplicate, degenerate, and out-of-range triangles must not produce non-finite positions. */
 	@Test
 	fun brokenTrianglesAreHarmless() {
 		val mesh = BrushMesh(floatArrayOf(0f, 0f, 10f, 0f, 10f, 10f, 0f, 12f), ElementTopology.ofTriangles(4, intArrayOf(0, 1, 2, 0, 2, 3, 0, 2, 3, 1, 1, 2, 2, 3, 9)))
@@ -489,7 +489,7 @@ class BrushRelaxingTest {
 				val stroke = BrushStroke(samples.take(sampleCount), 0.8f, ProportionalFalloff.Smooth, lockBorders = seed % 2 == 0, relaxMethod = method)
 				val dabs = stroke.dabs()
 
-				// Some events are skipped, as the drive worker does when a newer one arrives.
+				// Skip periodic events to mirror worker coalescing when a newer sample arrives.
 				if (sampleCount % 3 != 0) {
 					finished = stroke.meshAfter(BrushKind.Relax, finished, dabs.drop(dabCount))
 					dabCount = dabs.size

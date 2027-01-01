@@ -13,15 +13,14 @@ import org.umamo.edit.transform.applyOperator
  * brush works on the vertices it passes over, so its result depends on the full path and is accumulated dab by dab.
  */
 
-/** Share of its way to the brush's middle that one Pinch dab moves a point at full strength. */
+/** Fraction of the distance to the brush center that one Pinch dab moves a vertex at full strength. */
 private const val PINCH_SHARE_PER_DAB = 0.1
 
 /**
- * Returns the piece a Connected Only stroke is held to, which its press chose.
+ * Returns the connected component chosen at pointer press for a Connected Only stroke.
  *
  * @param List<BrushMesh> meshes The meshes as they were at pointer press.
- * @return BrushPiece? The piece.  Null without Connected Only, and when no vertex is movable, where nothing is reached
- *                     either way.
+ * @return BrushPiece? The component, or null when Connected Only is disabled or no vertex is movable.
  */
 internal fun BrushStroke.pressedPiece(meshes: List<BrushMesh>): BrushPiece? = if (connectedOnly) samples.first().let { press -> nearestPiece(meshes, press.x, press.y) } else null
 
@@ -63,11 +62,11 @@ fun BrushStroke.grabParameters(): TransformGestureParameters {
 }
 
 /**
- * Returns one mesh's points with those that were under the brush at the press carried along with the pointer.
+ * Returns one mesh's positions with vertices under the press displaced by the stroke.
  *
  * @param BrushMesh   pressed The mesh as it was at pointer press (not mutated).
  * @param BrushPiece? piece   When Connected Only is enabled, this mesh's component, or null otherwise.
- * @return FloatArray The points, which are those of [pressed] itself when the brush reached none.
+ * @return FloatArray Resulting positions, or [pressed]'s array itself when nothing is reached.
  */
 internal fun BrushStroke.grabbed(pressed: BrushMesh, piece: BrushPiece?): FloatArray {
 	val influences = grabInfluences(listOf(pressed), piece?.onItsOwn()).single()
@@ -76,15 +75,15 @@ internal fun BrushStroke.grabbed(pressed: BrushMesh, piece: BrushPiece?): FloatA
 }
 
 /**
- * Returns the piece for a list that holds its mesh alone, whichever place the mesh has in the stroke's own list.
+ * Re-indexes this component to mesh index 0 for single-mesh evaluation.
  *
- * @return BrushPiece The piece.
+ * @return BrushPiece The re-indexed component.
  */
 private fun BrushPiece.onItsOwn(): BrushPiece = BrushPiece(0, contains)
 
 /**
  * Returns the residual segment from the last dab to the current pointer position, too short to emit a dab of its own.
- * Applying it keeps the displaced art aligned with the pointer.  Only a brush that carries points along needs it
+ * Applying it keeps the displaced art aligned with the pointer.  Only moving brushes need it
  * ([BrushKind.worksInPlace]).
  *
  * It is applied transiently on top of finished dabs and never stored; subsequent samples replace it or promote it to a
@@ -165,8 +164,8 @@ fun BrushStroke.pushed(before: List<BrushMesh>, dabs: List<BrushDab>, piece: Bru
 }
 
 /**
- * Returns one mesh after applying Pinch [dabs] in order.  Each dab draws the points under it toward its middle, or away
- * from it in an inverted stroke.  A dab goes a share of the way, so no point can overshoot the middle.
+ * Returns one mesh after applying Pinch [dabs] in order.  Each dab pulls vertices toward its center (or pushes away
+ * when inverted) by a fraction of the distance, preventing overshoot.
  *
  * Applying dabs incrementally produces the exact same result as applying them all at once.
  *
@@ -182,15 +181,16 @@ private fun BrushStroke.pinched(before: BrushMesh, dabs: List<BrushDab>, piece: 
 	}
 
 /**
- * Returns one mesh after [dabs] that each move every point under them a share of the way to a place of its own.
+ * Returns one mesh after applying [dabs], moving each covered vertex a fraction of the way toward a callback-provided
+ * target.
  *
  * @param BrushMesh      before      The mesh to apply them to (not mutated).
  * @param List<BrushDab> dabs        Dabs to apply in order.
  * @param BrushPiece?    piece       When Connected Only is enabled, this mesh's component, or null otherwise.
- * @param Double         sharePerDab Share of the way that one dab moves a point at full strength.  Below zero, points move
- *                                   away from their places.
- * @param Function       writeWay    Called with the mesh, the dab, a point's index, and two zeros to put the way from the
- *                                   point to its place over.
+ * @param Double         sharePerDab Fraction of the step applied per dab at full strength; negative values push away
+ *                                   from the target.
+ * @param Function       writeWay    Invoked with the mesh, dab, vertex index, and a zeroed 2-element output vector for
+ *                                   the (dx, dy) step.
  * @return BrushMesh The mesh afterward, which is [before] itself when nothing moved.
  */
 internal inline fun BrushStroke.drawnToward(
@@ -205,7 +205,7 @@ internal inline fun BrushStroke.drawnToward(
 
 	for (dab in dabs) {
 		val coverage = brushCoverage(listOf(after), dab.x, dab.y, dab.radius, falloff, piece).singleOrNull() ?: continue
-		// All the new positions come first, so every point sees where the others were before this dab.
+		// Compute all target positions before mutating so every vertex sees the pre-dab state.
 		val drawn = FloatArray(coverage.vertexIndices.size * 2)
 		var hasMoved = false
 

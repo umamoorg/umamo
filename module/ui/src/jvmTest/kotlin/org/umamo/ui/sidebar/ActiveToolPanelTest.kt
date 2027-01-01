@@ -160,7 +160,7 @@ class ActiveToolPanelTest {
 			assertEquals(othersAtFirst, brushSettings.ofTheOthers())
 		}
 
-	/** Lock Borders is there for the Relax brush alone, and sets it for that one. */
+	/** Lock Borders appears only for the Relax brush and updates only its settings. */
 	@Test
 	fun onlyRelaxHasLockBorders() =
 		runComposeUiTest {
@@ -180,7 +180,7 @@ class ActiveToolPanelTest {
 			assertEquals(othersAtFirst, othersAtFirst.mapValues { (brush, _) -> brushSettings[brush] })
 		}
 
-	/** Method is there for the Relax brush alone, and sets it for that one. */
+	/** Method appears only for the Relax brush and updates only its settings. */
 	@Test
 	fun onlyRelaxHasAMethod() =
 		runComposeUiTest {

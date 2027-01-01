@@ -53,8 +53,8 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *     confirm, cancel, the wheel) - the ModalTransformTarget the pointer loop hands a gesture's events to.
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
- *   - ViewportBrushTarget.kt: what a brush stroke reaches here and how it lands; the stroke itself is the gizmo kit's
- *     (gizmo/BrushStrokeController.kt).
+ *   - ViewportBrushTarget.kt: adapts brush capture, preview, and commit to the 2D viewport; stroke orchestration
+ *     lives in gizmo/BrushStrokeController.kt.
  *   - MeshDrivePreview.kt: displays uncommitted transform and brush-stroke previews.
  *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle tool, armed brush, idle selection).
  *   - DeformerHover.kt: the lattice or bone the pointer is over in Pose mode, drawn in the hover color (shared
@@ -177,7 +177,7 @@ fun ViewportEditGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
-	// The area's brush strokes, with a drive worker of their own.
+	// Per-area brush stroke controller with its own background drive worker.
 	val brushStroke =
 		remember(areaId) {
 			val target =

@@ -155,7 +155,7 @@ class StatusHintTableTest {
 		assertEquals(2, poseHints.single { hint -> hint.label == Res.string.status_bind_insert_key }.chords.size, "I and K, one entry")
 	}
 
-	/** Over a UV editor the brush is suggested while meshes are edited, and not over a lattice, which takes a brush in a viewport alone. */
+	/** Suggests the brush hint over a UV editor only while editing meshes; lattices show it only over a viewport. */
 	@Test
 	fun aBrushIsSuggestedOverAUvEditorForMeshesAlone() {
 		for ((target, suggestedOver) in listOf(SelectionTarget.Drawable(LATTICE_RIG_ART) to setOf(SpaceKind.Viewport2D, SpaceKind.UvEditor), SelectionTarget.Deformer(LATTICE_RIG_BODY) to setOf(SpaceKind.Viewport2D))) {

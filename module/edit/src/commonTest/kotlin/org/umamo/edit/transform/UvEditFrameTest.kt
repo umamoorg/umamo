@@ -55,7 +55,7 @@ class UvEditFrameTest {
 		}
 	}
 
-	/** A whole array of stored coordinates falls where each of its points does. */
+	/** Batch conversion via displayPositions matches per-point displayAt. */
 	@Test
 	fun aWholeArrayIsShownWhereItsPointsAre() {
 		val layerFrame = assertNotNull(sourceLayerEditFrame(packedBinding(rotationDegrees = 37.5f, scaleX = 0.86f, scaleY = 0.86f), 576, 646))

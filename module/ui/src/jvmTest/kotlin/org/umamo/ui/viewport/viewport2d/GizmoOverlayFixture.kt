@@ -79,7 +79,7 @@ internal class GizmoOverlayFixture(
 	/** The settings the gizmo colors read. */
 	val settings: Settings = inMemorySettings()
 
-	/** The document's atlas pages, which the rig has none of by itself. */
+	/** Optional atlas textures for the fixture rig (null by default). */
 	val textures = mutableStateOf<PuppetTextures?>(null)
 
 	/** The brush settings, which hold the circle's size. */

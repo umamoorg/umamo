@@ -39,6 +39,6 @@ class ChromeVisibility {
 
 /**
  * The registry from a work surface's area id to its toolbar's [ChromeVisibility]: each surface registers its
- * area's for the area's lifetime, and view.toggleToolbar resolves the hovered area here at dispatch time.
+ * visibility for the area's lifetime, and view.toggleToolbar resolves the hovered area here at dispatch time.
  */
 internal typealias AreaToolbarHub = AreaHub<ChromeVisibility>

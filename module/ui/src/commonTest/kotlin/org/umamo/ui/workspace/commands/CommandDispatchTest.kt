@@ -347,7 +347,7 @@ class CommandDispatchTest {
 		}
 	}
 
-	/** A toolbar button's tool acts in the button's own area, wherever the pointer is, and counts as on there alone. */
+	/** A toolbar button targets its own area regardless of pointer position and reports active only for that area. */
 	@Test
 	fun aToolbarButtonActsInItsOwnAreaOverTheHoveredOne() {
 		val button = HoveredSurface(uvArea, SpaceKind.UvEditor)
@@ -523,7 +523,7 @@ class CommandDispatchTest {
 		assertFalse(apply(null))
 	}
 
-	/** A UV editor's brush buttons are live in Edit mode over meshes alone, where a viewport's are live over lattices as well. */
+	/** UV editor brush buttons are enabled only in Edit mode on meshes; viewport brush buttons are also enabled on lattices. */
 	@Test
 	fun theUvEditorsBrushButtonsNeedMeshes() {
 		val viewportButton = HoveredSurface(viewportArea, SpaceKind.Viewport2D)

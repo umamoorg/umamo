@@ -21,16 +21,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /*
- * What a brush stroke can be made over, for the cases that hold for every kind of owner: meshes, lattices at rest, and
- * posed lattices.  Each kind has two owners in reach of its press, the nearer one less than nine units away and the other
- * twelve.  Every owner's default form has other proportions than the owner, so that each of Relax's methods does something
- * of its own.
+ * Shared brush-stroke targets covering meshes, rest lattices, and posed lattices.  Each target places two owners within
+ * reach of its press (one under nine units away, the other twelve) and gives each owner a default form with distinct
+ * proportions so every Relax method produces a distinct effect.
  */
 
-/** The key that inverts a stroke on the platform the case runs on. */
+/** Modifier key that inverts a brush stroke on the current platform. */
 internal val primaryKey: Key = if (controlIsDistinctFromPrimary()) Key.MetaLeft else Key.CtrlLeft
 
-/** How far down the middle row of the lattices is bent. */
+/** Vertical offset applied to the middle row of the test lattices. */
 private const val MIDDLE_ROW_BEND = 3f
 
 /** Meshes, lattices at rest, and posed lattices. */
@@ -58,14 +57,14 @@ internal class BrushedOwners(
 	val points: (EditorSession) -> List<Float>,
 )
 
-/** What a brush takes for the [captured] owners, every point free to move. */
+/** Builds [BrushMesh] instances for [captured] with all vertices unlocked. */
 internal fun brushMeshesOf(captured: EditGeometryCapture): List<BrushMesh> =
 	captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) { relaxFollowedShape(captured.model, owner.worldGeometry, captured.stage, textures = null) } }
 
-/** What a stroke over the [captured] owners is pressed over, every point free to move. */
+/** Builds a [ViewportBrushCapture] for [captured] with all vertices unlocked. */
 internal fun brushCaptureOf(captured: EditGeometryCapture): ViewportBrushCapture = ViewportBrushCapture(captured, textures = null) { null }
 
-/** The gizmo rig with the quad's and the triangle's default forms uneven. */
+/** Returns the gizmo rig with non-uniform default forms on the quad and triangle. */
 private fun unevenDefaultsModel(): PuppetModel {
 	val rig = gizmoRigModel()
 	val defaults = mapOf(RIG_QUAD to floatArrayOf(0f, 0f, 30f, 0f, 20f, 20f, 0f, 8f), RIG_OTHER to floatArrayOf(40f, 0f, 45f, 0f, 40f, 20f))
@@ -97,8 +96,8 @@ private fun twoWarpSession(mode: EditorMode): EditorSession {
 }
 
 /**
- * The lattice rig with the body and the guide warp two cells each way and their middle rows bent down, so that each has
- * points away from its corners which are not where their neighbors would put them.
+ * Returns the lattice rig with 2x2 body and guide warps whose middle rows are bent so interior points differ from their
+ * neighbor average.
  */
 private fun bentLatticeModel(): PuppetModel {
 	val rig = latticeRigModel()
@@ -116,8 +115,8 @@ private fun bentLatticeModel(): PuppetModel {
 }
 
 /**
- * The nine points of a two by two lattice over the upright rectangle [corners] spans, with its middle column and row at
- * [middleColumn] and [middleRow] of the way across and its middle row a further [bend] down.
+ * Builds the nine control points of a 2x2 lattice spanning [corners], placing the middle column and row at
+ * [middleColumn] and [middleRow] and offsetting the middle row vertically by [bend].
  */
 private fun latticeOver(corners: FloatArray, middleColumn: Float = 0.5f, middleRow: Float = 0.5f, bend: Float = 0f): FloatArray =
 	FloatArray(18) { slot ->

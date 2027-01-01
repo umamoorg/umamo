@@ -66,54 +66,54 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The points of the quad over the page in texels, three by three, with the middle one off center. */
+/** The quad's 3x3 vertex grid in atlas page texels, with the center vertex off center. */
 private val GRID_ON_PAGE = floatArrayOf(100f, 100f, 110f, 100f, 120f, 100f, 100f, 110f, 113f, 108f, 120f, 110f, 100f, 120f, 110f, 120f, 120f, 120f)
 
-/** The quad's points in the puppet, which have other proportions than its UVs. */
+/** The quad's vertex positions in puppet space, with proportions that differ from its UVs. */
 private val GRID_IN_PUPPET = floatArrayOf(0f, 0f, 14f, 0f, 40f, 0f, 0f, 12f, 10f, 16f, 40f, 12f, 0f, 30f, 14f, 30f, 40f, 30f)
 
-/** The quad's two triangles in each of its four cells. */
+/** Triangle indices for the four cells of the quad grid. */
 private val GRID_TRIANGLES = intArrayOf(0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7)
 
-/** The quad's middle point, the only one inside its outline. */
+/** Index of the quad's interior center vertex. */
 private const val MIDDLE_POINT = 4
 
 /**
- * Brush strokes in the UV editor, over an atlas page and over a source layer: what they move, how they land, and what the
- * pointer still does while a brush is armed there.  Forty pixels are ten texels.
+ * Tests UV editor brush strokes over atlas pages and source layers, including commit behavior and pointer handling
+ * while armed.  Forty pixels equal ten texels.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvBrushStrokeTest {
 	private val painted = BrushSettings(size = 80f, strength = 0.8f, falloff = ProportionalFalloff.Smooth)
 
-	/** The brushes, with the last part of their history keys. */
+	/** Brushes mapped to their history-key suffixes. */
 	private val brushes = mapOf(BrushKind.Grab to "grabBrush", BrushKind.Push to "pushBrush", BrushKind.Relax to "relaxBrush", BrushKind.Pinch to "pinchBrush")
 
-	/** The brushes with every method each of them has. */
+	/** Every brush paired with each relax method it supports. */
 	private val brushesAndMethods = BrushKind.entries.flatMap { brush -> (if (brush.hasRelaxMethods) RelaxMethod.entries else listOf(RelaxMethod.Laplacian)).map { method -> brush to method } }
 
-	/** What a UV editor shows, by name: the page with both meshes, and the layer with the quad alone. */
+	/** UV editor surfaces keyed by label: an atlas page with both meshes, and a source layer with only the quad. */
 	private val surfaces = mapOf("a page" to UvRigSurface(), "a layer" to UV_RIG_LAYER_SURFACE)
 
 	/** Eight texels right of the quad's lower right corner on screen, which on the page is twelve left of the triangle. */
 	private val besideTheQuad = uvRigScreenOf(128f, 105f)
 
-	/** Where a stroke goes after its press, from there. */
+	/** Pointer offsets relative to the press point for a sample stroke path. */
 	private val path = listOf(Offset(-10f, 14f), Offset(-40f, 20f), Offset(-60f, 10f), Offset(-20f, 30f), Offset(-45f, 5f))
 
-	/** When the drives of a stroke are computed. */
+	/** Timing strategy for evaluating a stroke's brush drives. */
 	private enum class Computed {
 		/** As each event arrives. */
 		EachEvent,
 
-		/** With the worker busy partway, so the events in between are skipped. */
+		/** With the worker paused partway so intermediate events coalesce. */
 		WithSomeSkipped,
 
 		/** With the worker still busy when the button is released. */
 		AtTheRelease,
 	}
 
-	/** The rig with the quad replaced by a mesh of nine points that has the given UVs, in texels of the page. */
+	/** Returns the rig with the quad replaced by a nine-vertex grid using the given page-texel UVs. */
 	private fun gridModel(onPage: FloatArray = GRID_ON_PAGE, inPuppet: FloatArray = GRID_IN_PUPPET): PuppetModel {
 		val rig = uvRigModel()
 		val mesh = DrawableMesh.withLocalEqualToCanvas(inPuppet.copyOf(), displayToUv(onPage, UV_RIG_PAGE_SIDE, UV_RIG_PAGE_SIDE), GRID_TRIANGLES)
@@ -148,7 +148,7 @@ class UvBrushStrokeTest {
 	/** How many steps the session's history holds. */
 	private fun stepsOf(session: EditorSession): Int = session.historyView.value.steps.size
 
-	/** How many of those steps changed UVs, which a switch of mode does not. */
+	/** Number of history steps that modified UVs (excluding mode switches). */
 	private fun uvStepsOf(session: EditorSession): Int = session.historyView.value.steps.count { step -> step.labelKey?.startsWith("change.uv") == true }
 
 	/** The mesh of a drawable in the committed model. */
@@ -157,7 +157,7 @@ class UvBrushStrokeTest {
 	/** A drawable's committed UVs in the texels of [frame]. */
 	private fun texelsOf(session: EditorSession, drawableId: DrawableId, frame: UvEditFrame): List<Float> = frame.displayPositions(meshIn(session, drawableId).uvs).toList()
 
-	/** What the brush's math alone makes of the meshes [surface] shows when a stroke is run at once, in the surface's texels. */
+	/** Evaluates [stroke] directly through [BrushPass] on the meshes shown by [surface], returning texel positions. */
 	private fun atOnce(brush: BrushKind, model: PuppetModel, surface: UvRigSurface, frame: UvEditFrame, stroke: BrushStroke): Map<DrawableId, List<Float>> {
 		val meshes =
 			surface.shown.map { drawableId ->
@@ -179,13 +179,13 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** Lets the drive worker take what was submitted and publish what it has, with the clock stopped and hardly any time passing. */
+	/** Advances the paused test clock by 1 ms so the drive worker processes queued work and publishes results. */
 	private fun ComposeUiTest.letTheWorkerRun() {
 		mainClock.advanceTimeBy(1L, ignoreFrameDuration = true)
 		waitForIdle()
 	}
 
-	/** Sets one row of the strip, as the strip does. */
+	/** Updates a single parameter row on the adjustable-operation strip. */
 	private fun EditorSession.setRow(key: String, value: Any) {
 		val record = assertNotNull(adjustableOperation.value, "the strip shows the stroke")
 		assertEquals(AdjustableOperationKind.BrushStroke, record.kind)
@@ -199,7 +199,7 @@ class UvBrushStrokeTest {
 		adjustLastOperation(record.parameters.withParameter(key, edited), adjustedKey = key)
 	}
 
-	/** A stroke resized partway lands as its whole path, whichever of its events were computed. */
+	/** Resizing a stroke mid-drag commits the full stroke path regardless of which intermediate drives ran. */
 	@Test
 	fun whatLandsIsTheWholePath() {
 		for ((surfaceName, surface) in surfaces) {
@@ -213,7 +213,7 @@ class UvBrushStrokeTest {
 							val frame = fixture.frameOf(surface)
 							val camera = fixture.cameraOf(surface)
 							val pressed = session.model.value
-							// With the clock stopped, a brush that works in place puts down no dabs for the time the case takes.
+							// With the clock paused, in-place brushes do not emit timer-driven dabs during the test.
 							mainClock.autoAdvance = false
 
 							pressIn(LEFT_AREA, besideTheQuad)
@@ -273,8 +273,8 @@ class UvBrushStrokeTest {
 	}
 
 	/**
-	 * What is shown is what lands, as one step named for its brush that one undo takes back.  The points out of reach keep
-	 * their UVs to the bit, and the mesh itself is never touched.
+	 * Commits the previewed UVs as a single brush-named undo step, leaving unreachable UVs bit-identical and mesh
+	 * positions untouched.
 	 */
 	@Test
 	fun aStrokeIsOneStepThatLeavesTheRestAlone() {
@@ -286,7 +286,7 @@ class UvBrushStrokeTest {
 					val fixture = mountUvBrushing(session, painted.copy(size = 50f), brush, surface)
 					val before = surface.shown.associateWith { drawableId -> meshIn(session, drawableId) }
 					val stepsBefore = stepsOf(session)
-					// With the clock stopped, a brush that works in place puts down no dab between what is shown and the release.
+					// With the clock paused, in-place brushes do not emit an extra dab between preview and release.
 					mainClock.autoAdvance = false
 					val insideTheQuad = besideTheQuad + Offset(-40f, 0f)
 					pressIn(LEFT_AREA, insideTheQuad)
@@ -320,7 +320,7 @@ class UvBrushStrokeTest {
 	/** The exact stored UV of one point. */
 	private fun uvBitsOf(mesh: DrawableMesh, pointIndex: Int): Pair<Int, Int> = mesh.uvs[2 * pointIndex].toRawBits() to mesh.uvs[2 * pointIndex + 1].toRawBits()
 
-	/** A stroke begun before the overlay has recomposed after the last one keeps what that one did. */
+	/** A stroke started before recomposition following the previous stroke preserves the previous stroke's changes. */
 	@Test
 	fun strokesWithNoFrameBetweenThemAllCount() {
 		for ((surfaceName, surface) in surfaces) {
@@ -330,9 +330,9 @@ class UvBrushStrokeTest {
 				val before = texelsOf(session, UV_RIG_QUAD, fixture.frameOf(surface))
 				mainClock.autoAdvance = false
 				onNodeWithTag(gizmoAreaTag(LEFT_AREA)).performMouseInput {
-					// The second stroke picks the point up where the first left it, and the third takes another one.
+					// The second stroke continues from the vertex's new position; the third moves a different vertex.
 					for ((from, to) in listOf(uvRigScreenOf(100f, 100f) to uvRigScreenOf(100f, 90f), uvRigScreenOf(100f, 90f) to uvRigScreenOf(95f, 90f), uvRigScreenOf(120f, 100f) to uvRigScreenOf(120f, 90f))) {
-						// A move takes a frame's time unless told otherwise, and the overlay would recompose in it.
+						// Zero delay avoids advancing a frame and triggering recomposition between strokes.
 						moveTo(from, delayMillis = 0)
 						press()
 						moveTo(to, delayMillis = 0)
@@ -347,7 +347,7 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** A stroke that reaches nothing, one without strength, and a click with a brush that carries points record no step. */
+	/** No-op strokes (missing geometry, zero strength, or clicking with a drag brush) record no history step. */
 	@Test
 	fun aStrokeThatChangesNothingRecordsNoStep() {
 		val strokes =
@@ -377,7 +377,7 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** Canceling or interrupting a stroke leaves the UVs, the preview, and the history as they were, and the rest of the drag does nothing. */
+	/** Canceling or interrupting a stroke restores UVs, clears the preview, records no step, and ignores subsequent drag events. */
 	@Test
 	fun aDroppedStrokeLeavesNothingBehind() {
 		val endings =
@@ -426,7 +426,7 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** A brush over a page or layer with none of the edited meshes is put down with the notice, whether it was armed before or after. */
+	/** Arming a brush on a surface without editable geometry, or emptying that surface, disarms the brush and posts a notice. */
 	@Test
 	fun aBrushOverAnEmptySurfaceIsPutDown() =
 		runComposeUiTest {
@@ -448,7 +448,7 @@ class UvBrushStrokeTest {
 			assertEquals(RIGHT_AREA, session.armedBrush.value?.areaId, "the other editor still shows the meshes")
 		}
 
-	/** A stroke reaches the shown meshes that are in the edit, and no others. */
+	/** A stroke modifies only the visible meshes included in the active edit. */
 	@Test
 	fun aStrokeMovesTheEditedMeshesAlone() {
 		val wide = BrushSettings(size = 200f, strength = 1f, falloff = ProportionalFalloff.Constant)
@@ -465,7 +465,7 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** Selected Only moves the selected points alone, and nothing when none is selected. */
+	/** Selected Only restricts movement to selected vertices and does nothing when none are selected. */
 	@Test
 	fun selectedOnlyMovesTheSelectedPoints() {
 		for ((elements, selectedPoints) in listOf(listOf(MeshElement.Vertex(2), MeshElement.Vertex(MIDDLE_POINT)) to setOf(2, MIDDLE_POINT), emptyList<MeshElement>() to emptySet())) {
@@ -481,7 +481,7 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** With Lock Borders, a stroke of Relax moves only what is inside the outline. */
+	/** With Lock Borders enabled, Relax moves only interior vertices. */
 	@Test
 	fun lockBordersHoldsTheOutline() {
 		for (method in RelaxMethod.entries) {
@@ -499,10 +499,10 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** Held over UVs stretched in their middle, the Geometry method brings the middle back to where the mesh has it. */
+	/** Holding Relax with the Geometry method relaxes stretched interior UVs back toward their mesh-space proportions. */
 	@Test
 	fun geometryUndoesStretchingByTheMesh() {
-		// Texels go up and the puppet's own y goes down, so the mesh is the layout the other way up, at twice the size.
+		// Texel y increases downward while puppet y increases upward, so the mesh is vertically flipped at 2x scale.
 		val layout = GRID_ON_PAGE.copyOf().also { points -> floatArrayOf(106f, 112f).copyInto(points, 2 * MIDDLE_POINT) }
 		val inPuppet = FloatArray(layout.size) { slot -> if (slot % 2 == 0) 2f * (layout[slot] - 100f) else 2f * (120f - layout[slot]) }
 		val stretched = layout.copyOf().also { points -> floatArrayOf(115f, 104f).copyInto(points, 2 * MIDDLE_POINT) }
@@ -521,7 +521,7 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** Each row of the strip gives what a stroke painted with that setting gives, in the same step, and one undo takes it back. */
+	/** Adjusting any strip row matches painting with that setting in place, within a single undo step. */
 	@Test
 	fun eachRowOfTheStripGivesWhatAStrokePaintedThatWayGives() {
 		val changes =
@@ -542,7 +542,7 @@ class UvBrushStrokeTest {
 					val points = { surface.shown.flatMap { drawableId -> texelsOf(session, drawableId, frame) } }
 					val stroke = { dragIn(LEFT_AREA, besideTheQuad, listOf(besideTheQuad + path[2])) }
 					val before = surface.shown.map { drawableId -> meshIn(session, drawableId) }
-					// The layer shows one mesh, so there is nothing a stroke could be kept off.
+					// The layer shows only one mesh, so connectedOnly has no second mesh to exclude.
 					val rows = changes + listOfNotNull(onPageAlone.takeIf { surface.shown.size > 1 }) + if (brush.hasRelaxMethods) methods else emptyList()
 
 					for ((key, value, settings) in rows) {
@@ -571,7 +571,7 @@ class UvBrushStrokeTest {
 		}
 	}
 
-	/** With a brush armed a click selects nothing here, and the other UV editor works as it always does. */
+	/** While a brush is armed in one UV editor, clicks do not select there, while the other editor still selects normally. */
 	@Test
 	fun anArmedBrushTakesTheClicksOfItsEditorAlone() =
 		runComposeUiTest {
@@ -586,7 +586,7 @@ class UvBrushStrokeTest {
 			assertEquals(armed(BrushKind.Grab), session.armedBrush.value)
 		}
 
-	/** The ring shows in the brush's editor alone and grows with the wheel, which Shift leaves to the view. */
+	/** The brush ring renders only in its armed editor and resizes on scroll, while Shift+scroll still zooms the view. */
 	@Test
 	fun theRingShowsTheBrushAtThePointer() =
 		runComposeUiTest {
@@ -628,7 +628,7 @@ class UvBrushStrokeTest {
 			assertEquals(expected, named)
 		}
 
-	/** Relax held still goes on past the dab of its press. */
+	/** Holding Relax in place continues applying dabs after the initial press. */
 	@Test
 	fun holdingStillGoesOn() {
 		val movedBy =

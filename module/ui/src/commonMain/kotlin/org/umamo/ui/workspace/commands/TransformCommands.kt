@@ -35,7 +35,7 @@ internal fun transformCommands(
 ): List<Command> =
 	commandTable(
 		CommandTable.Transform,
-		// Toolbar transforms, lit while their corresponding operator is active.
+		// Toolbar transforms, active while their corresponding operator is running.
 		Command(
 			"mesh.grab",
 			title = Res.string.cmd_mesh_grab,
@@ -103,10 +103,11 @@ internal fun transformCommands(
 	)
 
 /**
- * Returns whether a modal transform of [kind] is running, in a toolbar button's own area or in any.
+ * Returns the command state indicating whether a modal transform of [kind] is running (scoped to a toolbar button's
+ * area when invoked with a surface argument).
  *
- * @param EditorSession?   editorSession The open document's session, or null, which has none in flight.
- * @param MeshOperatorKind kind          The transform.
+ * @param EditorSession?   editorSession The open document's session, or null.
+ * @param MeshOperatorKind kind          The transform operator kind.
  * @return CommandArgumentState The state of the command that begins [kind].
  */
 private fun operatorState(editorSession: EditorSession?, kind: MeshOperatorKind): CommandArgumentState =

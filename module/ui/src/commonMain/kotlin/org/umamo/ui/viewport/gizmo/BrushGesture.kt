@@ -13,10 +13,10 @@ import org.umamo.runtime.model.PuppetModel
  * published progress, so a request the drive worker skips loses nothing.
  *
  * @property BrushKind    brush    The active brush.
- * @property BrushCapture captured What the stroke can reach, as it was at pointer press.
- * @param BrushStroke    stroke The stroke at the press, with its settings.
- * @param Float          size   The brush radius in screen pixels at the press.
- * @param ViewportCamera camera The camera at the press.
+ * @property BrushCapture captured The meshes captured at pointer press.
+ * @param BrushStroke    stroke The initial stroke and its settings.
+ * @param Float          size   The initial brush radius in screen pixels.
+ * @param ViewportCamera camera The camera at pointer press.
  */
 internal class BrushGesture<TShare : Any, TResult : Any>(
 	val brush: BrushKind,
@@ -37,21 +37,21 @@ internal class BrushGesture<TShare : Any, TResult : Any>(
 	var shownSize: Float = size
 		private set
 
-	/** The camera zoom at the moment [shownSize] was in use. */
+	/** The camera zoom when [shownSize] was recorded. */
 	var shownZoom: Float = camera.zoom
 		private set
 
 	private var progress: BrushProgress = BrushProgress.atPress(stroke, captured.meshes)
 
 	/**
-	 * Takes the camera of a pointer event, whether or not the event adds to the stroke.
+	 * Updates the gesture's camera from a pointer event, whether or not the event appends a sample.
 	 *
 	 * @param ViewportCamera next The camera.
 	 */
 	fun lookThrough(next: ViewportCamera) {
 		camera = next
 
-		// Grab measures its reach once, with the size the brush has now.  Every other brush goes by the size at the press.
+		// Grab measures its radius once from the current brush size; other brushes use their initial press size.
 		if (brush == BrushKind.Grab) {
 			shownZoom = next.zoom
 		}
@@ -80,7 +80,7 @@ internal class BrushGesture<TShare : Any, TResult : Any>(
 	fun request(baseModel: PuppetModel): BrushStrokeRequest<TShare, TResult> = BrushStrokeRequest(BrushPass(brush, stroke, progress), captured, baseModel)
 
 	/**
-	 * Takes in a published result, so later requests can go on from it.
+	 * Records a published result's progress for subsequent requests.
 	 *
 	 * @param BrushStrokeResult result The published result.
 	 */

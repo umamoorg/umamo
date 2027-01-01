@@ -255,7 +255,7 @@ class UvEditGizmoRequestsTest {
 		assertEquals("notice.uv.noEditableGeometry", session.notice.value?.messageKey)
 	}
 
-	/** A brush armed in an area whose surface holds nothing to brush is put down the same way. */
+	/** A brush armed in an area with no editable UV geometry is disarmed with the same notice. */
 	@Test
 	fun aBrushWithNothingToEditIsDroppedWithTheNotice() {
 		val session = uvEditSession()

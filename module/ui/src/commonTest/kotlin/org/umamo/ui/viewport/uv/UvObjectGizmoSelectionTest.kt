@@ -27,14 +27,14 @@ class UvObjectGizmoSelectionTest {
 	private fun painted(working: Selection, erasing: Boolean, vararg dabs: BrushDab, model: PuppetModel = uvRigModel()): Selection =
 		uvCircleStrokeSelection(working, erasing, dabs.toList(), uvRigGeometries(model, uvRigPageFrame()), model)
 
-	/** One covered corner takes the island; its middle, with no vertex in reach, does not. */
+	/** Covering any vertex selects the island; covering only its interior does not. */
 	@Test
 	fun anIslandIsCoveredByAnyOfItsVertices() {
 		assertEquals(Selection(setOf(quad), quad), painted(Selection(), false, overQuad))
 		assertEquals(Selection(), painted(Selection(), false, dabAt(110f, 110f)))
 	}
 
-	/** The last island a stroke reaches becomes active, wherever the stroke ends. */
+	/** The last island touched by a stroke becomes active, regardless of where the stroke ends. */
 	@Test
 	fun theLastIslandReachedIsActive() {
 		assertEquals(Selection(setOf(other, quad), quad), painted(Selection(), false, overOther, overQuad, clearOfBoth))
@@ -55,7 +55,7 @@ class UvObjectGizmoSelectionTest {
 		assertSame(working, painted(working, false, clearOfBoth))
 	}
 
-	/** An island whose drawable cannot be selected is never painted. */
+	/** An unselectable drawable's island is ignored by the stroke. */
 	@Test
 	fun anUnselectableIslandIsSkipped() {
 		val session = uvObjectSession(emptyList())
