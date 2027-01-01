@@ -21,14 +21,15 @@
 7.) Mirror - (Modifiers -> Generate -> Mirror)
 
 ### 0.8.0 Goals - March
-1.) Glue Editing - Anything that is not bones, leftover from 0.7.0 work.
-2.) BRUSH-7
-3.) 3D Bones, Bones Part 2 (skeleton-system-2.md)
-4.) Automatic File Backup
+1.) Glue Editing - Anything that is not bones, leftover from 0.7.0 work. (Unplanned)
+2.) BRUSH-7 - docs/plan/brush-tools.md
+3.) 3D Bones, Bones Part 2 - docs/plan/skeleton-system-2.md
+4.) Automatic File Backup (Unplanned)
 
 ### 0.9.0 Goals - April
-1.) Pen Input Work, BRUSH-8
-2.) Physics
+1.) Pen Input Work - docs/plan/pen-input.md
+2.) BRUSH-8 - docs/plan/brush-tools.md
+2.) Physics (Unplanned)
 3.) Android Tablet Work - I expect that this will take up a good portion of time since it needs the build system, render layer, UI adjustments, and pen input work.
 
 ### 0.10.0 Goals - May
