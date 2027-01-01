@@ -19,15 +19,15 @@ import org.umamo.runtime.modifier.ModifierSetting
 /** How many times every triangle is split into four. */
 val subdivideLevels = ModifierSetting.Whole("levels", default = 1, range = 1..4)
 
-/** The most vertices a mesh may have once subdivided.  Every keyform holds an offset per vertex, so each level takes about four times the memory of the one before. */
+/** Per-mesh vertex limit after subdivision.  Each keyform stores a per-vertex offset, so each level uses roughly four times the memory of the previous one. */
 internal const val SUBDIVIDE_VERTEX_LIMIT = 250_000
 
-/** The most vertices all the meshes of one Subdivide may have together, since one on a part or a deformer can reach a whole puppet. */
+/** Combined vertex limit across all meshes targeted by a single Subdivide modifier, which on a part or deformer can span the entire puppet. */
 internal const val SUBDIVIDE_TOTAL_VERTEX_LIMIT = 3_000_000
 
 /**
- * Puts a vertex in the middle of every edge, so each triangle becomes four.  A mesh under a bent warp or on several
- * bones then follows the bend instead of cutting across it.
+ * Inserts a midpoint vertex on every edge, splitting each triangle into four so meshes deform more smoothly under
+ * curved warps and multi-bone skins.
  */
 val subdivideKind =
 	ModifierKind(
@@ -39,25 +39,25 @@ val subdivideKind =
 	)
 
 /**
- * Refuses to subdivide any of [meshes] when they would have too many vertices together.
+ * Refuses to subdivide [meshes] when their combined vertex count would exceed [vertexLimit].
  *
- * @param List<DrawableMesh> meshes      The meshes one Subdivide reaches.
- * @param Int                levelCount  How many levels it makes.
- * @param Int                vertexLimit The most vertices they may have together.
- * @return ModifierResult.Refused? The refusal, or null within the limit.
+ * @param List<DrawableMesh> meshes      Meshes reached by the Subdivide modifier.
+ * @param Int                levelCount  Number of subdivision levels.
+ * @param Int                vertexLimit Maximum combined vertex count.
+ * @return ModifierResult.Refused? Refusal result, or null if within the limit.
  */
 internal fun refusalOfTotal(meshes: List<DrawableMesh>, levelCount: Int, vertexLimit: Int): ModifierResult.Refused? {
-	// A mesh that is too large on its own is left as it is, and then counts as it is.
+	// A mesh exceeding the per-mesh limit is skipped unchanged, so it contributes its current vertex count.
 	val total = meshes.sumOf { mesh -> subdividedVertexCount(mesh, levelCount).takeIf { count -> count <= SUBDIVIDE_VERTEX_LIMIT } ?: mesh.vertexCount.toLong() }
 
 	return if (total > vertexLimit) ModifierResult.Refused("notice.modifier.subdivide.tooManyVerticesTogether", listOf(vertexLimit.toString())) else null
 }
 
 /**
- * Subdivides one mesh, or refuses it whole rather than giving it fewer levels than asked for.
+ * Subdivides one mesh by the configured level count, or refuses it entirely if it cannot complete all levels.
  *
- * @param ModifierInput input The mesh and the settings.
- * @return ModifierResult The subdivided mesh, or why it is left as it is.
+ * @param ModifierInput input Target geometry and modifier settings.
+ * @return ModifierResult The subdivided geometry, or a refusal explaining why it was skipped.
  */
 private fun subdivide(input: ModifierInput): ModifierResult {
 	val levels =
@@ -69,11 +69,11 @@ private fun subdivide(input: ModifierInput): ModifierResult {
 }
 
 /**
- * One level of subdividing a mesh, worked out from its triangles and edges alone, so it holds wherever the vertices are.
+ * Topology of one subdivision level, computed solely from triangle and edge indices independently of vertex positions.
  *
- * @property IntArray midpointEnds The two vertices each new vertex lies between.  New vertices follow those of the level before.
- * @property IntArray indices      The triangles after this level.  The four made from one triangle take its place in the order.
- * @property IntArray looseEdges   The edges that belong to no triangle after this level.
+ * @property IntArray midpointEnds Endpoint vertex pairs for each new midpoint vertex, appended after prior vertices.
+ * @property IntArray indices      Triangle indices after this level; each triangle's four children replace it in place.
+ * @property IntArray looseEdges   Loose edges remaining after this level.
  */
 internal class SubdivisionLevel(
 	val midpointEnds: IntArray,
@@ -81,10 +81,10 @@ internal class SubdivisionLevel(
 	val looseEdges: IntArray,
 ) {
 	/**
-	 * Where each vertex after this level comes from.
+	 * Maps each vertex after this level back to its source vertices before this level.
 	 *
-	 * @param Int vertexCount The vertex count before this level.
-	 * @return List<VertexSource> One source per vertex: the vertices before this level, then the midpoints.
+	 * @param Int vertexCount Vertex count before this level.
+	 * @return List<VertexSource> Sources for prior vertices followed by midpoint sources.
 	 */
 	fun vertexSources(vertexCount: Int): List<VertexSource> =
 		List(vertexCount + midpointEnds.size / 2) { vertexIndex ->
@@ -99,12 +99,12 @@ internal class SubdivisionLevel(
 }
 
 /**
- * Works out every level of subdividing [mesh] before any of its data is touched.
+ * Precomputes the topology of each subdivision level for [mesh] without modifying vertex data.
  *
- * @param DrawableMesh mesh        The mesh.
- * @param Int          levelCount  How many levels to make.
- * @param Int          vertexLimit The most vertices the result may have.
- * @return List<SubdivisionLevel>? The levels in order, none for a mesh with no edges, or null past [vertexLimit].
+ * @param DrawableMesh mesh        Target mesh.
+ * @param Int          levelCount  Number of subdivision levels.
+ * @param Int          vertexLimit Maximum permitted vertex count.
+ * @return List<SubdivisionLevel>? Ordered levels, an empty list for a mesh with no edges, or null if the result exceeds [vertexLimit].
  */
 internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit: Int): List<SubdivisionLevel>? {
 	val levels = ArrayList<SubdivisionLevel>(levelCount)
@@ -112,7 +112,7 @@ internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit:
 	var indices = mesh.indices
 	var looseEdges = mesh.looseEdges
 
-	// Each level takes about four times as long as the one before, so a mesh that is too large is refused before the first.
+	// Reject oversized meshes upfront because cost grows roughly fourfold per level.
 	if (subdividedVertexCount(mesh, levelCount) > vertexLimit) {
 		return null
 	}
@@ -142,11 +142,11 @@ internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit:
 }
 
 /**
- * How many vertices a mesh has once subdivided.
+ * Estimates the vertex count of [mesh] after [levelCount] subdivisions.
  *
- * @param DrawableMesh mesh       The mesh.
- * @param Int          levelCount The number of levels.
- * @return Long The count, or a little over it where two triangles have the same corners.
+ * @param DrawableMesh mesh       Target mesh.
+ * @param Int          levelCount Number of subdivision levels.
+ * @return Long Exact vertex count, or slightly higher when duplicate triangles share the same corners.
  */
 internal fun subdividedVertexCount(mesh: DrawableMesh, levelCount: Int): Long {
 	var vertexCount = mesh.vertexCount.toLong()
@@ -155,7 +155,7 @@ internal fun subdividedVertexCount(mesh: DrawableMesh, levelCount: Int): Long {
 
 	repeat(levelCount) {
 		vertexCount += edgeCount
-		// Every edge becomes two, and every triangle gains the three sides of its middle one.
+		// Each edge splits into two, and each triangle adds three interior edges for its center sub-triangle.
 		edgeCount = edgeCount * 2 + triangleCount * 3
 		triangleCount *= 4
 	}
@@ -164,11 +164,11 @@ internal fun subdividedVertexCount(mesh: DrawableMesh, levelCount: Int): Long {
 }
 
 /**
- * Splits every triangle into one at each corner and one in the middle, all wound as it was.
+ * Splits each triangle into three corner sub-triangles and one center sub-triangle, preserving winding order.
  *
- * @param IntArray       indices        The triangles.
- * @param Map<Long, Int> midpointBySide The new vertex on each edge, by [ElementTopology.sideKey].
- * @return IntArray The split triangles.
+ * @param IntArray       indices        Source triangle indices.
+ * @param Map<Long, Int> midpointBySide Midpoint vertex index for each edge, keyed by [ElementTopology.sideKey].
+ * @return IntArray Subdivided triangle indices.
  */
 private fun splitTriangles(indices: IntArray, midpointBySide: Map<Long, Int>): IntArray {
 	val split = IntArray(indices.size * 4)
@@ -190,15 +190,15 @@ private fun splitTriangles(indices: IntArray, midpointBySide: Map<Long, Int>): I
 }
 
 /**
- * Splits every loose edge in two.
+ * Splits each loose edge into two segments meeting at its midpoint.
  *
- * @param IntArray       looseEdges     Two vertices per edge.
- * @param Map<Long, Int> midpointBySide The new vertex on each edge, by [ElementTopology.sideKey].
- * @return IntArray The split edges, low vertex first.
+ * @param IntArray       looseEdges     Source loose-edge endpoint pairs.
+ * @param Map<Long, Int> midpointBySide Midpoint vertex index for each edge, keyed by [ElementTopology.sideKey].
+ * @return IntArray Split loose-edge pairs, low vertex index first.
  */
 private fun splitEdges(looseEdges: IntArray, midpointBySide: Map<Long, Int>): IntArray =
 	IntArray(looseEdges.size * 2) { slot ->
-		// Each end makes one edge with the midpoint, whose index is always the higher.
+		// Each original endpoint pairs with the midpoint, which always has the higher index.
 		val end = slot / 2
 
 		if (slot % 2 == 0) {
@@ -209,13 +209,12 @@ private fun splitEdges(looseEdges: IntArray, midpointBySide: Map<Long, Int>): In
 	}
 
 /**
- * Carries a mesh and its per-vertex data through [levels]: every midpoint is halfway between its two ends in the base,
- * the default form, the texture coordinates, each keyform and blend shape, and the weights.
+ * Applies [levels] to this geometry, linearly interpolating base positions, default form, UVs, keyforms,
+ * blend shapes, and skin weights at each midpoint.
  *
- * @param List<SubdivisionLevel> levels  The levels, worked out from this geometry's mesh.
- * @param Function               restsOf Rest positions for this geometry's vertices, as [ModifierInput.restsOf] has them.
- * @return DrawableGeometry? The subdivided geometry, this one when there are no levels, or null when an edge joins two
- *                           deformers and one of them has no rest position for its vertex.
+ * @param List<SubdivisionLevel> levels  Precomputed levels matching this geometry's mesh.
+ * @param Function               restsOf Rest positions for this geometry's vertices, matching [ModifierInput.restsOf].
+ * @return DrawableGeometry? The subdivided geometry, [this] if [levels] is empty, or null if a cross-deformer edge lacks rest positions.
  */
 internal fun DrawableGeometry.subdivided(levels: List<SubdivisionLevel>, restsOf: (DeformerId) -> FloatArray?): DrawableGeometry? {
 	val givenRests = HashMap<DeformerId, FloatArray?>()
@@ -231,7 +230,7 @@ internal fun DrawableGeometry.subdivided(levels: List<SubdivisionLevel>, restsOf
 
 		geometry =
 			geometry.withTopologyEdit(MeshTopologyEdit(split, sources)) { deformerId ->
-				// The evaluator only knows the vertices it was given, so a midpoint rests halfway between its ends here too.
+				// The evaluator only supplies rests for the original vertices, so interpolate midpoints across prior levels.
 				val given = givenRests.getOrPut(deformerId) { restsOf(deformerId)?.takeIf { rests -> rests.size == mesh.positions.size } }
 
 				earlierSources.fold(given) { rests, earlier -> rests?.let { remapPerVertex(rests, earlier, rests.size / 2) } }

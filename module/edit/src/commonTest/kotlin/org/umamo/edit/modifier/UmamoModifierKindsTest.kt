@@ -18,7 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 
-/** Tests that every modifier kind Umamo ships with registers, and that its default settings give a valid mesh. */
+/** Tests that all built-in modifier kinds register cleanly and produce valid output with default settings. */
 class UmamoModifierKindsTest {
 	private val quad =
 		Drawable(
@@ -31,7 +31,7 @@ class UmamoModifierKindsTest {
 			geometryGrid = null,
 		)
 
-	/** A default pose that draws the quad as it is, so no midpoint has to move. */
+	/** Identity rest pose that leaves all midpoints unmoved. */
 	private val unposed =
 		object : RestPose {
 			override fun restsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? = null

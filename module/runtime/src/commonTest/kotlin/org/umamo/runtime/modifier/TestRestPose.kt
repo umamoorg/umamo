@@ -5,7 +5,7 @@ import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
-/** Answers for the default pose that a test makes up: no rest positions and every midpoint left where it is, unless it says otherwise. */
+/** Configurable test [RestPose] defaulting to null rest positions and no-op midpoint placement. */
 internal class TestRestPose(
 	private val rests: (PuppetModel, DrawableId, DeformerId) -> FloatArray? = { _, _, _ -> null },
 	private val place: (PuppetModel, DrawableId, DrawableGeometry, IntArray) -> DrawableGeometry = { _, _, split, _ -> split },

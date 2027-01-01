@@ -225,9 +225,9 @@ fun PuppetModel.drawablesByPartSubtree(): Map<PartId, List<DrawableId>> {
 }
 
 /**
- * The drawables each glued drawable is joined with, directly or through others, itself included.
+ * Returns the connected component of glued drawables containing each glued drawable, including itself.
  *
- * @return Map<DrawableId, Set<DrawableId>> Glued drawable to its group, one set for all of a group's members.
+ * @return Map<DrawableId, Set<DrawableId>> Each glued drawable mapped to its group; members share the same set instance.
  */
 fun PuppetModel.glueGroups(): Map<DrawableId, Set<DrawableId>> {
 	val groups = HashMap<DrawableId, MutableSet<DrawableId>>()

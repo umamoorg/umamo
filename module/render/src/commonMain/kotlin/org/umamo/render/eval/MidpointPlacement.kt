@@ -17,29 +17,31 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /*
- * Where a midpoint has to be for the art to stay still at the default pose.
+ * Midpoint placement at the default pose.
  *
- * The mesh as it was draws everything between two vertices on a straight edge, so that is where the vertex between them
- * goes.  Two things would take it elsewhere.  Halfway in a bent warp's space is drawn beside the edge.  And glue pulls the
- * ends of an edge, each by its own weight, while the midpoint has a weight of its own or none.
+ * Before subdivision, the mesh interpolates linearly along each edge, so a new midpoint must render
+ * on that straight segment to avoid shifting the artwork.  Two effects move a naively interpolated
+ * midpoint off its edge: a curved warp lattice maps the parametric midpoint off the straight segment,
+ * and glue pulls each endpoint by its own weight while the midpoint has a different weight or none.
  */
 
-/** How far from its place a midpoint may be drawn before it is moved, in pixels. */
+/** Maximum rendered offset from the target edge position before a midpoint is adjusted, in pixels. */
 private const val PLACED_TOLERANCE_PX = 0.05f
 
-/** How often the places of glued midpoints are corrected at most.  A glue that closes a tenth less than its whole seam leaves nine tenths of the error each time. */
+/** Maximum iterations for adjusting glued midpoint positions when convergence is slow. */
 private const val GLUE_CORRECTIONS = 40
 
 /**
- * Moves midpoints to where the default pose draws the middle of their edges before glue, in every space that holds them.
- * Keyed offsets are left as they are, so each midpoint still moves by the average of its ends.
+ * Repositions midpoints so they render at the midpoint of their parent edges under the default
+ * pose (before glue), updating every space that influences them.  Keyed offsets are left unchanged,
+ * so each midpoint continues to move by the average of its endpoints.
  *
- * @param PuppetModel      model        The puppet, with the drawable as it was before the split.
- * @param DrawableId       drawableId   The drawable.
- * @param DrawableGeometry split        Its mesh with the midpoints added halfway in every space.
- * @param IntArray         midpointEnds Two vertices per added vertex, or [NOT_A_MIDPOINT] twice.
- * @return DrawableGeometry The mesh with its midpoints placed, or [split] itself when none has to move or the default pose
- *                          does not show the drawable.  A midpoint stays halfway where a deformer cannot reach its place.
+ * @param PuppetModel      model        The puppet containing the pre-split drawable.
+ * @param DrawableId       drawableId   The drawable id.
+ * @param DrawableGeometry split        The subdivided mesh with linearly interpolated midpoints.
+ * @param IntArray         midpointEnds Two endpoint vertex indices per added vertex, or [NOT_A_MIDPOINT] twice.
+ * @return DrawableGeometry The updated geometry, or [split] unchanged if no adjustment is needed or the
+ *                          default pose hides the drawable.  Midpoints unreachable by a deformer stay interpolated.
  */
 fun placeMidpointsAtRest(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry {
 	val drawable = model.drawables.firstOrNull { candidate -> candidate.id == drawableId } ?: return split
@@ -50,7 +52,7 @@ fun placeMidpointsAtRest(model: PuppetModel, drawableId: DrawableId, split: Draw
 	val inputs = preparePose(after, emptyMap())
 	val worldAfter = applyCpuDeform(after, inputs).worldPositions[drawableId] ?: return split
 
-	// A vertex that is no midpoint stays where the kind put it.
+	// Non-midpoint vertices keep their existing positions.
 	val middles = worldAfter.copyOf()
 	worldBefore.copyInto(middles)
 	averageOverEnds(middles, midpointEnds)
@@ -60,19 +62,19 @@ fun placeMidpointsAtRest(model: PuppetModel, drawableId: DrawableId, split: Draw
 }
 
 /**
- * Moves the midpoints of glued meshes so that, at the default pose, glue pulls each by the average of what it pulls the
- * two ends.
+ * Repositions midpoints of glued meshes so that, under the default pose, glue pulls each midpoint
+ * by the average displacement of its endpoints.
  *
- * @param PuppetModel               model        The puppet, holding only the meshes of one group and the glues between them.
- * @param Map<DrawableId, IntArray> midpointEnds The ends of the vertices added to each mesh that has midpoints.
- * @return Map<DrawableId, DrawableGeometry> The meshes of which a midpoint had to move, none that the default pose hides.
+ * @param PuppetModel               model        The puppet containing one glue group and the glues within it.
+ * @param Map<DrawableId, IntArray> midpointEnds Endpoint pairs for added vertices, keyed by drawable id.
+ * @return Map<DrawableId, DrawableGeometry> Geometries whose midpoints moved, excluding meshes hidden at the default pose.
  */
 fun placeGluedMidpointsAtRest(model: PuppetModel, midpointEnds: Map<DrawableId, IntArray>): Map<DrawableId, DrawableGeometry> {
 	val group = withCarriersOf(model, model.drawables)
 	val inputs = preparePose(group, emptyMap())
 	val unglued = applyCpuDeform(group, PoseDeformInputs(inputs.drawables, glues = emptyList())).worldPositions
-	// A mesh that fades in at another pose may rest far from what it is glued to, and its glue then pulls it by a distance
-	// that no pose showing it has.
+	// A mesh hidden at the default pose may rest far from its glue partner, producing an offset that
+	// does not occur in any visible pose.
 	val shownIds = inputs.drawables.filter { drawable -> drawable.opacity > 0f }.mapTo(HashSet()) { drawable -> drawable.drawableId }
 	val endsByShown = midpointEnds.filterKeys { drawableId -> drawableId in unglued && drawableId in shownIds }
 	val placed = placesBeforeGlue(unglued, inputs.glues, endsByShown)
@@ -91,22 +93,23 @@ fun placeGluedMidpointsAtRest(model: PuppetModel, midpointEnds: Map<DrawableId, 
 }
 
 /**
- * Finds where midpoints have to be before glue pulls at them to end up pulled by the average of their ends.
+ * Solves iteratively for pre-glue midpoint positions such that glue pulls each midpoint by the
+ * average displacement of its endpoints.
  *
- * A glued midpoint is pulled toward another that is being placed too, so the places are corrected by what is still wrong
- * until little is.
+ * Because glued midpoints may pull on one another, each iteration adds the remaining error to the
+ * pre-glue positions until the residual drops below tolerance.
  *
- * @param Map<DrawableId, FloatArray> unglued     Every vertex of the group before glue, interleaved x, z.
- * @param List<GlueInputs>            glues       The glues of the group.
- * @param Map<DrawableId, IntArray>   endsByShown The ends of the midpoints to place, by mesh.
- * @return Map<DrawableId, FloatArray> The places before glue, [unglued]'s own for everything that is no such midpoint.
+ * @param Map<DrawableId, FloatArray> unglued     Pre-glue vertex positions for the group, interleaved x, z.
+ * @param List<GlueInputs>            glues       Glues active within the group.
+ * @param Map<DrawableId, IntArray>   endsByShown Endpoint pairs for midpoints to adjust, keyed by drawable id.
+ * @return Map<DrawableId, FloatArray> Adjusted pre-glue positions; non-midpoint vertices retain [unglued].
  */
 private fun placesBeforeGlue(unglued: Map<DrawableId, FloatArray>, glues: List<GlueInputs>, endsByShown: Map<DrawableId, IntArray>): Map<DrawableId, FloatArray> {
 	var places = unglued
 	var drawn = glued(places, glues)
 	var best = places
 	var bestError = Float.MAX_VALUE
-	// Only midpoints are moved, so what glue does to the ends holds for every round.
+	// Only midpoints move, so the endpoint glue displacements remain constant across iterations.
 	val wanted = endsByShown.mapValues { (drawableId, ends) -> pulledLikeTheirEnds(unglued.getValue(drawableId), drawn.getValue(drawableId), ends) }
 
 	for (round in 0..GLUE_CORRECTIONS) {
@@ -125,7 +128,7 @@ private fun placesBeforeGlue(unglued: Map<DrawableId, FloatArray>, glues: List<G
 			corrected[drawableId] = world
 		}
 
-		// Glue that swaps its two vertices rather than closing the gap is pushed further off by this.
+		// Diverging glue (e.g., over-weighted pairs that overshoot and swap vertices) gets worse if iteration continues.
 		if (error >= bestError) {
 			break
 		}
@@ -145,22 +148,22 @@ private fun placesBeforeGlue(unglued: Map<DrawableId, FloatArray>, glues: List<G
 }
 
 /**
- * Where glue puts the vertices of a group.
+ * Applies glues to a copy of the group's vertex positions.
  *
- * @param Map<DrawableId, FloatArray> places The vertices before glue, interleaved x, z.
- * @param List<GlueInputs>            glues  The glues.
- * @return Map<DrawableId, FloatArray> The vertices after it, in new arrays.
+ * @param Map<DrawableId, FloatArray> places Pre-glue vertex positions, interleaved x, z.
+ * @param List<GlueInputs>            glues  Glues to apply.
+ * @return Map<DrawableId, FloatArray> Post-glue vertex positions in new arrays.
  */
 private fun glued(places: Map<DrawableId, FloatArray>, glues: List<GlueInputs>): Map<DrawableId, FloatArray> =
 	places.mapValues { (_, world) -> world.copyOf() }.also { drawn -> applyGluesResolved(glues, drawn) }
 
 /**
- * Where the vertices of a mesh go when glue pulls every midpoint by the average of its ends.
+ * Computes target post-glue positions where each midpoint receives the average glue displacement of its endpoints.
  *
- * @param FloatArray unglued      The vertices before glue, interleaved x, z.
- * @param FloatArray glued        The same vertices after it.
- * @param IntArray   midpointEnds The ends of the added vertices.
- * @return FloatArray The places: [glued]'s own for every vertex that is no midpoint.
+ * @param FloatArray unglued      Pre-glue vertex positions, interleaved x, z.
+ * @param FloatArray glued        Post-glue vertex positions.
+ * @param IntArray   midpointEnds Endpoint pairs for the added vertices.
+ * @return FloatArray Target positions; non-midpoint vertices retain [glued].
  */
 private fun pulledLikeTheirEnds(unglued: FloatArray, glued: FloatArray, midpointEnds: IntArray): FloatArray {
 	val pull = FloatArray(glued.size) { component -> glued[component] - unglued[component] }
@@ -170,10 +173,10 @@ private fun pulledLikeTheirEnds(unglued: FloatArray, glued: FloatArray, midpoint
 }
 
 /**
- * Sets every midpoint's value to the average of its ends, the later ones on top of the earlier.
+ * Replaces each midpoint's value in place with the average of its two endpoints, updating later midpoints after earlier ones.
  *
- * @param FloatArray values       Two components per vertex, the added ones last.
- * @param IntArray   midpointEnds The ends of the added vertices.
+ * @param FloatArray values       Two components per vertex, with added vertices at the end.
+ * @param IntArray   midpointEnds Endpoint pairs for the added vertices.
  */
 private fun averageOverEnds(values: FloatArray, midpointEnds: IntArray) {
 	val firstAdded = values.size - midpointEnds.size
@@ -190,11 +193,11 @@ private fun averageOverEnds(values: FloatArray, midpointEnds: IntArray) {
 }
 
 /**
- * A puppet with only some drawables and the deformers that carry them, to evaluate no more than that.
+ * Builds a minimal puppet containing only [drawables], their carrier deformers, and the glues between them.
  *
- * @param PuppetModel    model     The puppet.
- * @param List<Drawable> drawables The drawables.
- * @return PuppetModel The smaller puppet, with the glues between them.
+ * @param PuppetModel    model     The source puppet.
+ * @param List<Drawable> drawables The drawables to retain.
+ * @return PuppetModel The restricted puppet.
  */
 private fun withCarriersOf(model: PuppetModel, drawables: List<Drawable>): PuppetModel {
 	val ids = drawables.mapTo(HashSet()) { drawable -> drawable.id }
@@ -205,20 +208,20 @@ private fun withCarriersOf(model: PuppetModel, drawables: List<Drawable>): Puppe
 }
 
 /**
- * The added vertices that are not drawn where they belong.
+ * Added vertices whose rendered positions exceed [PLACED_TOLERANCE_PX] from their targets.
  *
- * @property IntArray   vertices The vertices, ascending.
- * @property FloatArray offsets  How far each has to move on screen, interleaved x, z in the order of [vertices].
+ * @property IntArray   vertices Vertex indices, ascending.
+ * @property FloatArray offsets  Required world-space offsets, interleaved x, z in [vertices] order.
  */
 private class Corrections(val vertices: IntArray, val offsets: FloatArray)
 
 /**
- * Compares where the added vertices are drawn with where they belong.
+ * Computes world-space corrections for added vertices whose rendered error exceeds [PLACED_TOLERANCE_PX].
  *
- * @param FloatArray places       Where each vertex belongs.
- * @param FloatArray world        Where each is drawn.
- * @param IntArray   midpointEnds The ends of the added vertices.
- * @return Corrections The moves past the tolerance.
+ * @param FloatArray places       Target world-space positions.
+ * @param FloatArray world        Current rendered world-space positions.
+ * @param IntArray   midpointEnds Endpoint pairs for the added vertices.
+ * @return Corrections Corrections exceeding the tolerance.
  */
 private fun correctionsTo(places: FloatArray, world: FloatArray, midpointEnds: IntArray): Corrections {
 	val vertices =
@@ -235,19 +238,19 @@ private fun correctionsTo(places: FloatArray, world: FloatArray, midpointEnds: I
 }
 
 /**
- * The vertices of a mesh that one deformer places, or its parent, at the default pose.
+ * Vertices of a mesh positioned by a single deformer or its parent at the default pose.
  *
- * @property ParentSpaceMapping mapping      The deformer's space.
- * @property FloatArray         posed        The vertices in it, interleaved.
- * @property IntArray           slotByVertex Each mesh vertex's index in [posed], or -1 for one that is not there.
+ * @property ParentSpaceMapping mapping      The deformer's parent-space mapping.
+ * @property FloatArray         posed        Posed local-space positions, interleaved x, y.
+ * @property IntArray           slotByVertex Mesh vertex index to slot in [posed], or -1 if absent.
  */
 private class PlacedVertices(val mapping: ParentSpaceMapping, val posed: FloatArray, val slotByVertex: IntArray) {
 	/**
-	 * How far each vertex has to move within the space to move by its correction on screen.
+	 * Computes the local-space shifts required to realize [corrections] in world space.
 	 *
-	 * @param Corrections corrections The moves on screen.
-	 * @return FloatArray The moves, interleaved in the order of [Corrections.vertices]: 0 for a vertex that is not in the
-	 *                    space, and NaN for one whose place the space does not reach.
+	 * @param Corrections corrections Required world-space offsets.
+	 * @return FloatArray Local-space shifts interleaved in [Corrections.vertices] order: 0 for vertices
+	 *                    not in this space, and NaN for vertices whose target is unreachable.
 	 */
 	fun shiftsFor(corrections: Corrections): FloatArray {
 		val members = corrections.vertices.indices.filter { index -> slotByVertex[corrections.vertices[index]] >= 0 }
@@ -270,12 +273,12 @@ private class PlacedVertices(val mapping: ParentSpaceMapping, val posed: FloatAr
 	}
 
 	/**
-	 * Adds [shifts] to one set of positions.
+	 * Returns a copy of [positions] with [shifts] applied to the matching vertex slots.
 	 *
-	 * @param FloatArray  positions   The positions, one per vertex of [posed].
-	 * @param Corrections corrections The moves on screen.
-	 * @param FloatArray  shifts      The moves within the space.
-	 * @return FloatArray The moved positions, a new array.
+	 * @param FloatArray  positions   Positions matching the layout of [posed].
+	 * @param Corrections corrections Corrections supplying the vertex indices.
+	 * @param FloatArray  shifts      Local-space shifts in [Corrections.vertices] order.
+	 * @return FloatArray A new array with the shifts applied.
 	 */
 	fun moved(positions: FloatArray, corrections: Corrections, shifts: FloatArray): FloatArray {
 		val moved = positions.copyOf()
@@ -294,15 +297,14 @@ private class PlacedVertices(val mapping: ParentSpaceMapping, val posed: FloatAr
 }
 
 /**
- * Moves the vertices of a split mesh by their corrections, in the parent's space and in that of each deformer they are
- * weighted to.
+ * Applies [corrections] to [split] in both the parent space and each influencing deformer's space.
  *
- * @param PuppetModel      model       The puppet the inputs were prepared from, for its parameters.
- * @param Drawable         drawable    The drawable with the split mesh.
- * @param DrawableGeometry split       That mesh.
- * @param PoseDeformInputs inputs      The default pose.
- * @param Corrections      corrections The moves on screen.
- * @return DrawableGeometry The mesh with the vertices moved.
+ * @param PuppetModel      model       The puppet used to evaluate default parameter values.
+ * @param Drawable         drawable    The drawable owning the split mesh.
+ * @param DrawableGeometry split       The split geometry.
+ * @param PoseDeformInputs inputs      Evaluated default pose inputs.
+ * @param Corrections      corrections Required world-space offsets.
+ * @return DrawableGeometry The geometry with corrected vertex positions.
  */
 private fun shifted(model: PuppetModel, drawable: Drawable, split: DrawableGeometry, inputs: PoseDeformInputs, corrections: Corrections): DrawableGeometry {
 	val skin = split.skin
@@ -312,7 +314,7 @@ private fun shifted(model: PuppetModel, drawable: Drawable, split: DrawableGeome
 	val parentShifts = parentPlaced?.shiftsFor(corrections)
 	val influenceShifts = influencePlaced.map { placed -> placed?.shiftsFor(corrections) }
 
-	// A vertex moved in some of its spaces and not in the others would be torn between them.
+	// Skip vertices unreachable in any influencing space so they are not shifted inconsistently across spaces.
 	for (component in corrections.offsets.indices step 2) {
 		val allShifts = influenceShifts + parentShifts
 
@@ -334,13 +336,13 @@ private fun shifted(model: PuppetModel, drawable: Drawable, split: DrawableGeome
 }
 
 /**
- * The vertices a drawable's parent keeps weight on.
+ * Collects the vertices that retain nonzero weight on the drawable's parent deformer.
  *
- * @param Drawable         drawable   The drawable with the split mesh.
- * @param DrawableGeometry split      That mesh.
- * @param PoseDeformInputs inputs     The default pose.
- * @param Function         paramValue Parameter id to value at the default pose.
- * @return PlacedVertices? The vertices, or null when the default pose does not show the parent.
+ * @param Drawable         drawable   The drawable owning the split mesh.
+ * @param DrawableGeometry split      The split geometry.
+ * @param PoseDeformInputs inputs     Evaluated default pose inputs.
+ * @param Function         paramValue Parameter id to default value lookup.
+ * @return PlacedVertices? The parent-weighted vertices, or null if the parent is inactive at the default pose.
  */
 private fun placedByParent(drawable: Drawable, split: DrawableGeometry, inputs: PoseDeformInputs, paramValue: (ParameterId) -> Float): PlacedVertices? {
 	val mapping = mappingOver(drawable) { deformerId -> inputs.deformerWorlds[deformerId] } ?: return null
@@ -351,13 +353,13 @@ private fun placedByParent(drawable: Drawable, split: DrawableGeometry, inputs: 
 }
 
 /**
- * The vertices weighted to one deformer.
+ * Collects the vertices weighted to a single skin influence.
  *
- * @param SkinInfluence    influence   The deformer's influence.
+ * @param SkinInfluence    influence   The deformer influence.
  * @param Int              vertexCount The mesh's vertex count.
- * @param PoseDeformInputs inputs      The default pose.
- * @param Function         paramValue  Parameter id to value at the default pose.
- * @return PlacedVertices? The vertices, or null when the default pose does not show the deformer.
+ * @param PoseDeformInputs inputs      Evaluated default pose inputs.
+ * @param Function         paramValue  Parameter id to default value lookup.
+ * @return PlacedVertices? The influence's vertices, or null if the deformer is inactive at the default pose.
  */
 private fun placedByInfluence(influence: SkinInfluence, vertexCount: Int, inputs: PoseDeformInputs, paramValue: (ParameterId) -> Float): PlacedVertices? {
 	val world = inputs.deformerWorlds[influence.deformerId] ?: return null
@@ -370,10 +372,11 @@ private fun placedByInfluence(influence: SkinInfluence, vertexCount: Int, inputs
 }
 
 /**
- * This mesh with its keyform-space base and default form moved, and its canvas positions too where they are that base.
+ * Returns a copy of this mesh with [move] applied to its keyform-space base and default positions,
+ * and to canvas positions when they alias the base array.
  *
- * @param Function move Moves one set of positions, as a fresh array.
- * @return DrawableMesh The moved mesh.
+ * @param Function move Returns a shifted copy of a position array.
+ * @return DrawableMesh The updated mesh.
  */
 private fun DrawableMesh.withLocalMoved(move: (FloatArray) -> FloatArray): DrawableMesh {
 	val movedLocal = move(localPositions)

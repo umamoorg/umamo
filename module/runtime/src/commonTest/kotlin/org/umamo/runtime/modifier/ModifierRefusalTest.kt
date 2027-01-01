@@ -17,11 +17,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /**
- * Tests a kind that judges all the meshes of one modifier at once: what it is shown, what a refusal stops, and when it is
- * asked again.
+ * Tests whole-modifier refusal checks: target meshes passed, refusal scope, and cache reuse.
  *
- * The front mesh has three vertices, is in the inner part, and is on a bone under another.  The back mesh has four and is
- * in the outer part that holds the inner one.
+ * The front mesh (3 vertices) lives in the inner part under a nested bone; the back mesh (4 vertices) lives in the outer
+ * part.
  */
 class ModifierRefusalTest {
 	private val outer = PartId("outer")
@@ -33,10 +32,10 @@ class ModifierRefusalTest {
 
 	private val limit = ModifierSetting.Whole("limit", default = 100)
 
-	/** The vertex counts of each call, in order. */
+	/** Vertex-count lists passed to each refusal invocation, in order. */
 	private val judged = mutableListOf<List<Int>>()
 
-	/** Doubles a mesh's vertices, unless all of its meshes together would have more than the limit. */
+	/** Doubles vertex counts unless the combined total across target meshes would exceed [limit]. */
 	private val double =
 		ModifierKind(
 			ModifierKindId("test.double"),
@@ -50,7 +49,7 @@ class ModifierRefusalTest {
 			modify = { input -> ModifierResult.Modified(grown(input.geometry, input.geometry.mesh.vertexCount)) },
 		)
 
-	/** Adds one vertex and judges nothing. */
+	/** Appends one vertex with no refusal check. */
 	private val append = ModifierKind(ModifierKindId("test.append"), ModifierOwnerKind.entries.toSet()) { input -> ModifierResult.Modified(grown(input.geometry, 1)) }
 
 	private fun grown(geometry: DrawableGeometry, added: Int): DrawableGeometry {
@@ -108,7 +107,7 @@ class ModifierRefusalTest {
 		assertEquals(listOf(6 + 1, 8 + 1), puppet(onOuter = doubling(limitedTo = 14) + appending).applied().counts(), "within the limit")
 	}
 
-	/** Each modifier is judged alone: two within their limits both run, however much they make together. */
+	/** Each modifier is checked independently; two modifiers within their own limits both run. */
 	@Test
 	fun oneModifiersMeshesDoNotCountForAnother() {
 		val result = puppet(onInner = doubling(limitedTo = 6), onBone = appending).let { model -> model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == back) drawable.copy(modifiers = doubling(limitedTo = 8)) else drawable }) }.applied()
@@ -117,7 +116,7 @@ class ModifierRefusalTest {
 		assertEquals(listOf(ModifierOwner.Part(inner)), result.problems.map { problem -> problem.owner })
 	}
 
-	/** What a modifier is asked about is what those before it left, on every mesh it reaches. */
+	/** Refusal checks inspect target meshes as left by preceding modifiers. */
 	@Test
 	fun theMeshesAreAsTheModifiersBeforeLeftThem() {
 		assertEquals(listOf(listOf(3), listOf(6, 4)), judgedDuring { puppet(onOuter = doubling(), onInner = doubling()).applied() }, "the inner part first")

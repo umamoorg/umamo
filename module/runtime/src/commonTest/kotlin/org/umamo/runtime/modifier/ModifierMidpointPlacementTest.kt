@@ -18,10 +18,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
 /**
- * Tests when new midpoints are placed for the default pose, before and after glue, and when the places are used again.
+ * Tests default-pose midpoint placement before and after glue propagation, and cache reuse across edits.
  *
- * Two meshes of two vertices and the edge between them, glued at their first vertices, on a bone each.  A third has no
- * glue.  The made-up default pose moves a midpoint by its bone's angle, and for glue by 100.
+ * Uses two single-edge meshes glued at their endpoints (each under a rotation deformer) plus one unglued mesh.  The
+ * test [RestPose] offsets midpoints by the bone's angle, and by an additional 100 for glue.
  */
 class ModifierMidpointPlacementTest {
 	private val first = DrawableId("first")
@@ -29,7 +29,7 @@ class ModifierMidpointPlacementTest {
 	private val apart = DrawableId("apart")
 	private val calls = mutableListOf<String>()
 
-	/** Puts a vertex in the middle of the one edge, and then of the two halves, and so on with each more of them in a stack. */
+	/** Bisects every loose edge in the mesh. */
 	private val halve =
 		ModifierKind(ModifierKindId("test.halve"), ModifierOwnerKind.entries.toSet()) { input ->
 			calls.add("split")
@@ -49,7 +49,7 @@ class ModifierMidpointPlacementTest {
 			ModifierResult.Modified(input.geometry.copy(mesh = DrawableMesh(positions, positions, mesh.uvs + FloatArray(2), mesh.indices, mesh.looseEdges)))
 		}
 
-	/** This geometry with the added vertices [distance] further along both axes. */
+	/** Returns this geometry with added vertices shifted by [distance] along both axes. */
 	private fun DrawableGeometry.withAddedMoved(midpointEnds: IntArray, distance: Float): DrawableGeometry {
 		if (distance == 0f) {
 			return this
@@ -118,7 +118,7 @@ class ModifierMidpointPlacementTest {
 		return calls.toList()
 	}
 
-	/** Each midpoint is placed as soon as it is made, so the next modifier splits the edges where they are drawn. */
+	/** Each midpoint is placed immediately so subsequent modifiers split edges at their deformed positions. */
 	@Test
 	fun theNextModifierGetsThePlacedMesh() {
 		val result = puppet(stack(halve, halve), glue = null).applied()
@@ -132,7 +132,7 @@ class ModifierMidpointPlacementTest {
 		assertEquals(emptyList(), callsDuring { puppet(stack(append)).applied() })
 	}
 
-	/** An edit to what carries a mesh places its midpoints again without splitting it, and when none moved, nothing else changes. */
+	/** Editing placement dependencies re-runs placement without re-splitting, and preserves instances when positions are unchanged. */
 	@Test
 	fun midpointsArePlacedAgainWhenTheyCouldMove() {
 		val model = puppet(stack(halve), glue = null)
@@ -152,7 +152,7 @@ class ModifierMidpointPlacementTest {
 		assertEquals(listOf("place $apart"), callsDuring { model.withDrawable(apart) { drawable -> drawable.copy(opacity = 0.5f) }.applied(before) }, "the drawable's own opacity")
 	}
 
-	/** Once every mesh is split, each group of glued meshes is placed together, with its glue on the new midpoints. */
+	/** After per-mesh splits complete, each glued group is placed together with glues propagated onto new midpoints. */
 	@Test
 	fun gluedMeshesArePlacedTogether() {
 		val model = puppet(stack(halve))

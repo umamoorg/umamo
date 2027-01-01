@@ -17,11 +17,11 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Tests that midpoints along a glued seam are glued too, when a seam counts as uneven, and when a glue is used again.
+ * Tests midpoint glue propagation along seams, uneven-seam detection, and glue-cache reuse.
  *
- * The meshes are chains of loose edges, which the test kind splits in half.  The seam is the line x = 8 from y = 0 to
- * y = 8 with a vertex in the middle.  The left mesh counts its three seam vertices down and the right one up, so a
- * vertex's partner never has its index.  Each has a fourth vertex away from the seam, joined to the first.
+ * Uses chains of loose edges bisected by a test modifier.  The seam lies on x = 8 from y = 0 to y = 8 with reversed
+ * vertex ordering on the right mesh so partners never share indices; each mesh adds a fourth off-seam vertex attached
+ * to vertex 0.
  */
 class ModifierGlueTest {
 	private val left = DrawableId("left")
@@ -33,7 +33,7 @@ class ModifierGlueTest {
 
 	private val times = ModifierSetting.Whole("times", default = 1)
 
-	/** Puts a vertex in the middle of every loose edge, as many times as set. */
+	/** Bisects every loose edge [times] times. */
 	private val halve =
 		ModifierKind(ModifierKindId("test.halve"), ModifierOwnerKind.entries.toSet(), listOf(times)) { input ->
 			var mesh = input.geometry.mesh
@@ -50,7 +50,7 @@ class ModifierGlueTest {
 			ModifierResult.Modified(DrawableGeometry(mesh, null, emptyList(), null), ends.toIntArray())
 		}
 
-	/** Adds one vertex that is no midpoint, and says nothing about it. */
+	/** Appends one non-midpoint vertex without recording midpoint ends. */
 	private val append =
 		ModifierKind(ModifierKindId("test.append"), ModifierOwnerKind.entries.toSet()) { input ->
 			val positions = input.geometry.mesh.positions + floatArrayOf(50f, 50f)
@@ -98,7 +98,7 @@ class ModifierGlueTest {
 
 	private fun Glue.described(): List<List<Number>> = pairs.map { pair -> listOf(pair.indexA, pair.indexB, pair.weightA, pair.weightB) }
 
-	/** Asserts that every pair of the result's one glue joins two vertices in the same place, and no vertex twice. */
+	/** Asserts that every pair in the result's glue joins coincident vertices with no vertex paired twice. */
 	private fun assertPairsMeet(result: ModifiedPuppet) {
 		val (leftMesh, rightMesh) = result.model.drawables.map { drawable -> assertNotNull(drawable.mesh).positions }
 		val pairs = result.model.glues.single().pairs
@@ -111,7 +111,7 @@ class ModifierGlueTest {
 		assertEquals(pairs.size, pairs.distinctBy { pair -> pair.indexB }.size)
 	}
 
-	/** Each midpoint between two glued vertices is glued to the one on the same edge, at the average of the weights. */
+	/** Midpoints between glued vertices are paired with the opposing edge's midpoint using averaged weights. */
 	@Test
 	fun midpointsOfASeamAreGlued() {
 		val result = puppet(listOf(halving(1)), listOf(halving(1))).applied()
@@ -123,7 +123,7 @@ class ModifierGlueTest {
 		assertEquals(emptyList(), result.unevenSeams)
 	}
 
-	/** Later levels lie between the midpoints of earlier ones, in one modifier, in two, or with other vertices in between. */
+	/** Recursive midpoint splits propagate whether produced by one modifier, chained modifiers, or interspersed non-midpoints. */
 	@Test
 	fun midpointsOfMidpointsAreGlued() {
 		val stacks = listOf(listOf(halving(2)) to listOf(halving(2)), listOf(halving(2)) to listOf(halving(1), halving(1)), listOf(appending, halving(1), appending, halving(1)) to listOf(halving(2), appending))
@@ -137,7 +137,7 @@ class ModifierGlueTest {
 		}
 	}
 
-	/** Every level both meshes have is glued.  What only one has is not, and the seam is reported from either side. */
+	/** Shared split levels are glued; unmatched levels on either side report an uneven seam. */
 	@Test
 	fun theLevelsBothMeshesHaveAreGlued() {
 		for ((leftCount, rightCount) in listOf(2 to 1, 1 to 2, 3 to 1)) {
@@ -149,7 +149,7 @@ class ModifierGlueTest {
 		}
 	}
 
-	/** With one mesh split there is nothing to glue to, whether the other's edges are loose or belong to triangles. */
+	/** A one-sided split leaves the authored glue intact and reports an uneven seam for both loose and triangle edges. */
 	@Test
 	fun aSeamSplitOnOneSideKeepsItsGlue() {
 		val leftOnly = puppet(listOf(halving(1)), emptyList()).applied()
@@ -162,7 +162,7 @@ class ModifierGlueTest {
 		}
 	}
 
-	/** An edge between two glued vertices that the other mesh never had is not part of the seam. */
+	/** An edge between glued vertices absent from the partner mesh is not part of the seam. */
 	@Test
 	fun anEdgeTheOtherMeshDoesNotHaveIsNoSeam() {
 		val result = puppet(listOf(halving(1)), listOf(halving(1)), leftEdges = chain + intArrayOf(0, 2)).applied()
@@ -174,7 +174,7 @@ class ModifierGlueTest {
 		assertEquals(emptyList(), oneSided.unevenSeams)
 	}
 
-	/** A pair stored twice does not multiply, and two vertices on one partner never glue a new vertex to one that was there. */
+	/** Duplicate authored pairs do not multiply, and shared partners never pair a new vertex with an authored vertex. */
 	@Test
 	fun aNewPairJoinsTwoNewVertices() {
 		val twice = puppet(listOf(halving(2)), listOf(halving(2)), glue = seam.copy(pairs = seam.pairs + seam.pairs)).applied().model.glues.single()
@@ -185,7 +185,7 @@ class ModifierGlueTest {
 		assertEquals(2, shared.model.glues.single().pairs.size)
 	}
 
-	/** A glue keeps its instance while neither mesh is split differently, so an edit to one place does not weld every seam again. */
+	/** Propagated glues are reused while mesh splits are unchanged, avoiding redundant seam work after position edits. */
 	@Test
 	fun aGlueIsUsedAgainUntilItsMeshesAreSplitDifferently() {
 		val model = puppet(listOf(halving(1)), listOf(halving(1)))
@@ -204,7 +204,7 @@ class ModifierGlueTest {
 		assertEquals(0f to 5, loosened.model.glues.single().let { glue -> glue.intensity to glue.pairs.size }, "an edited glue is worked out again")
 	}
 
-	/** Glues on meshes that gained no midpoint are the authored list itself. */
+	/** Glues on meshes without added midpoints retain the authored list instance. */
 	@Test
 	fun gluesNothingTouchesStayTheSameList() {
 		val model = puppet(listOf(appending), emptyList())

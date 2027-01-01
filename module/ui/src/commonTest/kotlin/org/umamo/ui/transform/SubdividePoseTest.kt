@@ -30,14 +30,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Tests where a subdivided mesh is drawn, on [SkinTestRig] with Subdivide on its warp and on its upper bone. */
+/** Tests subdivided mesh placement on [SkinTestRig] with Subdivide on its warp and upper bone. */
 class SubdividePoseTest {
 	private val tolerance = 2e-3f
 
-	/** The ends of the vertices the last [subdivided] added to each drawable. */
+	/** Edge endpoint indices for each midpoint added by the last [subdivided] call, keyed by drawable. */
 	private val endsById = HashMap<DrawableId, IntArray>()
 
-	/** The app's answers for the default pose, keeping the ends they are asked about. */
+	/** Delegates to [EvaluatedRestPose] while recording the `midpointEnds` passed for each drawable. */
 	private val restPose =
 		object : RestPose by EvaluatedRestPose {
 			override fun placeMidpoints(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry {
@@ -47,12 +47,12 @@ class SubdividePoseTest {
 			}
 		}
 
-	/** Calls [visit] with each vertex the last [subdivided] added to a drawable, and its two ends. */
+	/** Calls [visit] with each midpoint added by the last [subdivided] call and its two edge endpoints. */
 	private fun forEachMidpoint(drawableId: DrawableId, firstAdded: Int, visit: (Int, Int, Int) -> Unit) {
 		endsById.getValue(drawableId).toList().chunked(2).forEachIndexed { added, (low, high) -> visit(firstAdded + added, low, high) }
 	}
 
-	/** The rig with every stack applied.  Between them the warp and the upper bone hold all four drawables. */
+	/** Returns [model] with Subdivide applied on its warp and upper bone, which together cover all four drawables. */
 	private fun subdivided(model: PuppetModel, levels: Int): PuppetModel {
 		val registry = ModifierKindRegistry()
 		umamoModifierKinds.forEach { kind -> registry.register(kind) }
@@ -81,11 +81,11 @@ class SubdividePoseTest {
 
 	private fun vertexCountOf(model: PuppetModel, drawableId: DrawableId): Int = assertNotNull(model.meshOf(drawableId)).vertexCount
 
-	/** How far vertex [midpoint] is from the middle of the straight line between [low] and [high]. */
+	/** Distance from [midpoint] to the midpoint of the segment between [low] and [high]. */
 	private fun FloatArray.distanceFromMiddle(midpoint: Int, low: Int, high: Int): Float =
 		hypot(this[midpoint * 2] - (this[low * 2] + this[high * 2]) / 2f, this[midpoint * 2 + 1] - (this[low * 2 + 1] + this[high * 2 + 1]) / 2f)
 
-	/** Subdividing adds vertices and moves none of the rigger's own, whatever holds the mesh. */
+	/** Subdividing adds vertices without moving any original vertex, regardless of deformer chain. */
 	@Test
 	fun theRiggersVerticesStayWhereTheyAre() {
 		val model = SkinTestRig.model()
@@ -103,7 +103,7 @@ class SubdividePoseTest {
 		}
 	}
 
-	/** A bone moves a mesh as one piece, so a midpoint stays in the middle of its edge, keyed offsets included. */
+	/** Under a rigid bone, midpoints stay centered on their edges, including keyed offsets. */
 	@Test
 	fun underABoneMidpointsStayOnTheirEdges() {
 		val dense = subdivided(SkinTestRig.model(), levels = 1)
@@ -119,7 +119,7 @@ class SubdividePoseTest {
 		}
 	}
 
-	/** No art moves at the default pose, whatever holds the mesh: the rigger left it straight between two vertices, and it stays so. */
+	/** Midpoints lie on their straight edges at the default pose, regardless of deformer chain. */
 	@Test
 	fun nothingMovesAtTheDefaultPose() {
 		for ((name, model) in mapOf("the rig" to SkinTestRig.model(), "a bent warp" to withBentCage(SkinTestRig.model()))) {
@@ -138,7 +138,7 @@ class SubdividePoseTest {
 		}
 	}
 
-	/** The rig with more rows in its cage, the middle one pushed down with the turn, so the cage is half bent at the default pose. */
+	/** Returns [rig] with a 2x2 warp whose middle row bends with the turn parameter, leaving it half-bent at the default pose. */
 	private fun withBentCage(rig: PuppetModel): PuppetModel {
 		val straight = FloatArray(18) { component -> if (component % 2 == 0) component / 2 % 3 * 100f else component / 6 * 100f }
 		// The middle row is pushed 40 down.
@@ -165,7 +165,7 @@ class SubdividePoseTest {
 		)
 	}
 
-	/** As a warp bends and straightens, a midpoint goes where the warp takes its place, and not straight between its ends. */
+	/** Under a bending warp, a midpoint follows the warp transform instead of staying collinear with its endpoints. */
 	@Test
 	fun underABendingWarpMidpointsFollowTheWarp() {
 		val model = withBentCage(SkinTestRig.model())
@@ -184,8 +184,8 @@ class SubdividePoseTest {
 	}
 
 	/**
-	 * Two meshes glued along an edge, each on a bone of its own, meet at every new vertex of the seam, and the glue still
-	 * moves the rigger's own vertices as before.
+	 * Two meshes glued along an edge on separate bones stay closed at every new seam vertex, and the original vertices
+	 * remain at their pre-subdivision positions.
 	 */
 	@Test
 	fun aGluedSeamStaysClosed() {
@@ -214,7 +214,7 @@ class SubdividePoseTest {
 		}
 	}
 
-	/** How far apart the two vertices of a pair between the upper and the lower share are drawn. */
+	/** Distance between the two world-space vertices of [pair] on the upper and lower shares. */
 	private fun gap(world: Map<DrawableId, FloatArray>, pair: GluePair): Float {
 		val upper = world.getValue(SkinTestRig.upperShare)
 		val lower = world.getValue(SkinTestRig.lowerShare)
@@ -222,7 +222,7 @@ class SubdividePoseTest {
 		return hypot(upper[pair.indexA * 2] - lower[pair.indexB * 2], upper[pair.indexA * 2 + 1] - lower[pair.indexB * 2 + 1])
 	}
 
-	/** Glue that pulls one mesh onto another at the default pose takes the midpoints beside the seam along. */
+	/** Glue that pulls one mesh toward another at the default pose keeps midpoints next to the seam aligned with their edges. */
 	@Test
 	fun gluePullsAnEdgeWhole() {
 		val rig = SkinTestRig.model()

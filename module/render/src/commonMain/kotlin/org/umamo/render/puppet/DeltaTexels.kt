@@ -58,14 +58,15 @@ internal fun buildDeltaTexels(
 }
 
 /**
- * Uploads a mesh's delta texels: one texture row per vertex while the device can hold that many, and otherwise wider
- * rows that the vertices run on through.  The deform shader finds a texel from its position in [texels] and the
- * texture's width, so both forms read the same.
+ * Uploads a mesh's delta texels: one texture row per vertex when [vertexCount] fits within the
+ * device's max texture edge, otherwise packed sequentially into wider rows that wrap at the edge.
+ * The deform shader indexes texels linearly by offset and texture width, so both layouts sample
+ * identically.
  *
- * @param FloatArray texels      The texels, [columnCount] per vertex, vertex after vertex.
+ * @param FloatArray texels      The texels, [columnCount] per vertex in vertex order.
  * @param Int        vertexCount The mesh's vertex count.
  * @param Int        columnCount The columns per vertex.
- * @return GpuTexture The texture.
+ * @return GpuTexture The uploaded delta texture.
  */
 internal fun RenderDevice.createDeltaTexture(texels: FloatArray, vertexCount: Int, columnCount: Int): GpuTexture {
 	val maxEdge = maxTextureSize()
@@ -78,7 +79,7 @@ internal fun RenderDevice.createDeltaTexture(texels: FloatArray, vertexCount: In
 	val width = ((texelCount + maxEdge - 1) / maxEdge).toInt()
 	val height = ((texelCount + width - 1) / width).toInt()
 
-	// The last row is filled up with texels no vertex reads.
+	// Pad the final row with unused texels.
 	return createFloatTexture(width, height, TextureFilter.Nearest, texels.copyOf(width * height * 2))
 }
 
@@ -94,7 +95,7 @@ internal class BlendColumnLayout(
 	val blendColumnCount: Int,
 	private val columnByKey: Map<Long, Int>,
 ) {
-	/** Columns per vertex: the grid's and the blend shapes' together. */
+	/** Columns per vertex, combining grid cells and blend-shape columns. */
 	val columnCount: Int get() = cellCount + blendColumnCount
 
 	/**

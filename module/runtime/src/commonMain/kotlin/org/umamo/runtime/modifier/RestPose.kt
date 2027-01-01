@@ -6,8 +6,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * What applying modifiers has to know of the default pose.  Whoever applies them supplies it, since it takes evaluating
- * the puppet.
+ * Default-pose queries and midpoint placement hooks required during modifier evaluation.
  */
 interface RestPose {
 	/**
@@ -16,36 +15,33 @@ interface RestPose {
 	 * @param PuppetModel model      The puppet.
 	 * @param DrawableId  drawableId The drawable.
 	 * @param DeformerId  deformerId The deformer.
-	 * @return FloatArray? Interleaved `(x, y)`, NaN for a vertex the deformer cannot reach, or null when the default pose does
-	 *                     not draw the drawable or the deformer.
+	 * @return FloatArray? Interleaved `(x, y)`, NaN for a vertex the deformer cannot reach, or null when either is inactive
+	 *                     in the default pose.
 	 */
 	fun restsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray?
 
 	/**
-	 * Moves the midpoints added to a drawable's mesh to where the default pose draws the middle of their edges, before
-	 * any glue pulls at them.
+	 * Repositions added midpoints to their default-pose edge midpoints before glue adjustments.
 	 *
-	 * Halfway between two vertices in a bent warp's space is drawn beside the edge and not on it, so the art would change
-	 * as soon as the edge is split.
+	 * Linear interpolation in a curved warp's local space falls off the deformed edge, which would shift the artwork upon
+	 * splitting.
 	 *
-	 * @param PuppetModel      model        The puppet, with the drawable as it was before the split.
+	 * @param PuppetModel      model        The puppet containing the pre-split drawable.
 	 * @param DrawableId       drawableId   The drawable.
-	 * @param DrawableGeometry split        Its mesh with the midpoints added halfway in every space.
-	 * @param IntArray         midpointEnds The ends of the added vertices, as in [ModifierResult.Modified.midpointEnds].
-	 * @return DrawableGeometry The mesh with its midpoints placed, or [split] itself when all are where they belong.
+	 * @param DrawableGeometry split        Geometry with midpoints initially interpolated linearly.
+	 * @param IntArray         midpointEnds Endpoint pairs for added vertices, as in [ModifierResult.Modified.midpointEnds].
+	 * @return DrawableGeometry Geometry with adjusted midpoints, or [split] itself when unchanged.
 	 */
 	fun placeMidpoints(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry
 
 	/**
-	 * Moves the midpoints of meshes that are glued together so that glue pulls each, at the default pose, by the average
-	 * of what it pulls the two ends.
+	 * Repositions midpoints on glued meshes so each tracks the averaged default-pose glue pull of its endpoints.
 	 *
-	 * Glue holds vertices, so a midpoint beside a seam would stay behind as an end of its edge is pulled away.  A mesh that
-	 * is not visible at the default pose keeps its midpoints.
+	 * Meshes invisible in the default pose are left unchanged.
 	 *
-	 * @param PuppetModel               model        The puppet, holding only the meshes of one group and the glues between them.
-	 * @param Map<DrawableId, IntArray> midpointEnds The ends of the vertices added to each mesh that has midpoints.
-	 * @return Map<DrawableId, DrawableGeometry> The meshes of which a midpoint had to move.
+	 * @param PuppetModel               model        Puppet restricted to one connected group of glued meshes and their glues.
+	 * @param Map<DrawableId, IntArray> midpointEnds Endpoint pairs keyed by drawable id for meshes with added midpoints.
+	 * @return Map<DrawableId, DrawableGeometry> Updated geometry keyed by drawable id for meshes whose midpoints moved.
 	 */
 	fun placeGluedMidpoints(model: PuppetModel, midpointEnds: Map<DrawableId, IntArray>): Map<DrawableId, DrawableGeometry>
 }

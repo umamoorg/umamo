@@ -63,7 +63,7 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
 	return restsUnder(model, deformerId, world)
 }
 
-/** What applying a puppet's modifiers has to know of its default pose, from the evaluator. */
+/** [RestPose] backed by the deformation evaluator at the default pose. */
 internal object EvaluatedRestPose : RestPose {
 	override fun restsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? = vertexGroupRestsOf(model, drawableId, deformerId)
 

@@ -6,8 +6,8 @@ package org.umamo.render.glsl
  * the GPU-vs-CPU test exercises the exact deform math the renderer ships, not a hand-kept copy.
  *
  * The uniforms it declares are filled per pose from the backend-neutral `PoseDeformInputs`:
- *  - `deltaTex` / deltaColumns - RG = a keyform cell's per-vertex delta.  Each vertex has deltaColumns texels in a row,
- *    one per cell by linear index, and the vertices follow each other, running on from one texture row to the next.
+ *  - `deltaTex` / deltaColumns - RG = a keyform cell's per-vertex delta.  Each vertex occupies deltaColumns
+ *    consecutive texels (one per cell by linear index), packed sequentially and wrapping across texture rows.
  *  - cornerCount / cornerCell[] / cornerWeight[] - the active multilinear corners + weights.
  *  - blendCount / blendCell[] / blendWeight[] - the active blend-shape delta columns + weights.
  *  - parentType / rot[] / cpTex / warp* - the baked parent-deformer transform (0 direct, 1 rotation, 2 warp).
@@ -199,7 +199,7 @@ internal const val DEFORM_GLSL =
 		return warpExtrap(uv);
 	}
 
-	// This vertex's delta in one column of deltaTex.
+	// Delta for the current vertex at the given column of deltaTex.
 	vec2 deltaAt(int column) {
 		int texel = gl_VertexID * deltaColumns + column;
 		int texelsPerRow = textureSize(deltaTex, 0).x;

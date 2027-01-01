@@ -28,11 +28,11 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertFalse
 
 /**
- * Tests that a mesh with more vertices than the GPU's largest texture edge follows its keyforms and blend shapes.
+ * Tests that meshes with more vertices than the GPU's max texture edge follow their keyforms and blend shapes.
  *
- * Each case draws the same two quads twice: as a mesh of eight vertices, and as the first and last four vertices of a
- * mesh past the limit, whose other vertices are in no triangle and have offsets that would throw a quad off the frame.
- * Skips without a GL context.
+ * Each case renders the same two quads twice: as an 8-vertex mesh, and as the first and last four vertices of a
+ * mesh exceeding the limit, whose interior vertices are unreferenced and carry large offsets that would push a
+ * quad off-screen if misindexed.  Skips without a GL context.
  */
 class DenseMeshRenderTest {
 	private val viewportSize = 64
@@ -49,7 +49,7 @@ class DenseMeshRenderTest {
 		assertDenseMatchesSmall(glued = false)
 	}
 
-	/** A glued mesh is deformed into the position store by another program, which reads the same offsets. */
+	/** Glued meshes deform into the position store through a separate program that reads the same delta offsets. */
 	@Test
 	fun aGluedMeshPastTheTextureLimitFollowsItsKeyformsAndBlendShapes() {
 		requireHeadlessGl("[dense-mesh]")
@@ -93,7 +93,7 @@ class DenseMeshRenderTest {
 		return image
 	}
 
-	/** One value per component: [firstQuad] for the first four vertices, [lastQuad] for the last four, and [between] for the rest. */
+	/** Builds per-component offsets: [firstQuad] for the first four vertices, [lastQuad] for the last four, and [between] for the rest. */
 	private fun offsets(vertexCount: Int, firstQuad: Float, lastQuad: Float, between: Float): FloatArray =
 		FloatArray(vertexCount * 2) { component ->
 			when {

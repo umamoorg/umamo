@@ -39,46 +39,45 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The levels each puppet is subdivided to. */
+/** Subdivision levels probed for each puppet. */
 private val probedLevels = listOf(1, 2)
 
-/** The mesh sizes the vertex counts are compared with. */
+/** Vertex-count thresholds reported for each subdivision level. */
 private val comparedSizes = listOf(65_536L, 100_000L, 250_000L, 500_000L, 1_000_000L)
 
-/** How many runs a timing is the median of. */
+/** Number of runs used for median timing measurements. */
 private const val TIMED_RUNS = 3
 
-/** How far one of the rigger's own vertices may end up from where it was, in pixels, which is rounding alone. */
+/** Maximum allowed displacement (in pixels) for an original vertex at rest, covering rounding error only. */
 private const val OWN_VERTEX_TOLERANCE = 0.01
 
-/** How far a midpoint may be drawn from the middle of its edge at the default pose, in pixels. */
+/** Maximum allowed distance (in pixels) from a midpoint to the center of its edge at the default pose. */
 private const val MIDPOINT_TOLERANCE = 0.1
 
 /**
- * Corpus probe that puts Subdivide on every mesh of a real puppet.
+ * Corpus probe that applies Subdivide to every mesh of a real puppet.
  *
- * Checks that no art moves at rest, and that every mesh is either subdivided or reported.  Prints how far the midpoints
- * are from their places, how many vertices an export would take weight from, how long applying takes and what the result
- * weighs, and how large the meshes get.
+ * Verifies that rest positions stay fixed and every mesh is either subdivided or reported.  Logs midpoint offsets,
+ * export weight-reduction counts, apply times, heap usage, and resulting vertex counts.
  *
- * Reads `cmo3.sample` and optional comma-separated `subdivide.samples`, each a CMO3 or a MOC3; skips when neither exists.
+ * Reads `cmo3.sample` and optional comma-separated `subdivide.samples` (CMO3 or MOC3 paths); skips when neither exists.
  */
 class SubdivideCorpusProbeTest {
 	/**
-	 * How far the art of one drawable moves at rest.
+	 * Rest-pose midpoint offsets for a single drawable.
 	 *
 	 * @property Drawable     drawable  The drawable.
-	 * @property String       chain     The kind of deformer chain it is under.
-	 * @property List<Double> distances Per new vertex, how far it is drawn from the same point of the mesh as the rigger left it, in pixels.
+	 * @property String       chain     The deformer-chain category for [drawable].
+	 * @property List<Double> distances Distance (in pixels) from each added midpoint to its unsubdivided edge center.
 	 */
 	private class Movement(val drawable: Drawable, val chain: String, val distances: List<Double>) {
 		val largest: Double = distances.maxOrNull() ?: 0.0
 	}
 
-	/** The ends of the vertices each drawable gained, from the last run that placed them. */
+	/** Edge endpoint indices for midpoints added to each drawable during the most recent placement pass. */
 	private val endsById = HashMap<DrawableId, IntArray>()
 
-	/** The app's answers for the default pose, keeping the ends of each mesh they are asked about. */
+	/** Delegates to [EvaluatedRestPose] while recording the `midpointEnds` passed for each drawable. */
 	private val recordingRestPose =
 		object : RestPose by EvaluatedRestPose {
 			override fun placeMidpoints(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry {
@@ -125,7 +124,7 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Opens a file as the app does, with its skinning chains merged into bone weights.
+	 * Loads a CMO3 or MOC3 sample with skinning chains lifted into bone weights.
 	 *
 	 * @param File sample The CMO3 or MOC3 file.
 	 * @return PuppetModel The puppet.
@@ -138,7 +137,7 @@ class SubdivideCorpusProbeTest {
 		}
 
 	/**
-	 * Prints how large each level would make the puppet and its meshes.
+	 * Logs projected vertex counts and keyform memory usage across all subdivision levels.
 	 *
 	 * @param String      name  The puppet's file name.
 	 * @param PuppetModel model The puppet.
@@ -156,7 +155,7 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Prints how long the largest mesh takes on its own at each level, and what it then weighs.
+	 * Logs vertex count, median apply time, and retained heap for the largest mesh at each level.
 	 *
 	 * @param PuppetModel model The puppet.
 	 */
@@ -175,12 +174,12 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Subdivides every mesh of a puppet and prints the measurements.
+	 * Subdivides every mesh in [model] at [levels], checks invariants, and logs measurements.
 	 *
 	 * @param String      name   The puppet's file name.
 	 * @param PuppetModel model  The puppet.
-	 * @param Int         levels The levels.
-	 * @return Int How many meshes were subdivided.
+	 * @param Int         levels The subdivision level.
+	 * @return Int The number of subdivided meshes.
 	 */
 	private fun probe(name: String, model: PuppetModel, levels: Int): Int {
 		val stacked = withSubdivideOn(model, levels) { drawable -> drawable.mesh != null }
@@ -225,10 +224,10 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Checks that the art of the meshes seen at the default pose does not move, and prints how close it is.
+	 * Verifies that visible meshes do not shift at the default pose and logs midpoint offset summaries.
 	 *
 	 * @param String      name     The puppet's file name.
-	 * @param PuppetModel authored The puppet as the rigger left it.
+	 * @param PuppetModel authored The unsubdivided puppet.
 	 * @param PuppetModel modified The subdivided puppet.
 	 */
 	private fun checkMovement(name: String, authored: PuppetModel, modified: PuppetModel) {
@@ -251,7 +250,7 @@ class SubdivideCorpusProbeTest {
 				continue
 			}
 
-			// Where each vertex would be drawn with the mesh left as it was: halfway along its edge, flat between the ends.
+			// Reference position for each added vertex: linear midpoint of its original edge.
 			val flat = before.copyOf(after.size)
 
 			for (component in ends.indices step 2) {
@@ -273,9 +272,9 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Prints how many vertices an export would take weight from, before and after.
+	 * Logs export weight-reduction counts for each skinned drawable before and after subdivision.
 	 *
-	 * @param PuppetModel authored The puppet as the rigger left it.
+	 * @param PuppetModel authored The unsubdivided puppet.
 	 * @param PuppetModel modified The subdivided puppet.
 	 */
 	private fun reportWeightLoss(authored: PuppetModel, modified: PuppetModel) {
@@ -290,11 +289,11 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * What an export would take from one drawable's weights, in words.
+	 * Formats export weight-reduction statistics for [drawable].
 	 *
 	 * @param PuppetModel model    The puppet.
 	 * @param Drawable    drawable The skinned drawable.
-	 * @return String The vertices that lose weight out of all of them, and how much they lose.
+	 * @return String Summary of affected vertices and weight loss.
 	 */
 	private fun weightLoss(model: PuppetModel, drawable: Drawable): String {
 		val mesh = drawable.mesh ?: return "no mesh"
@@ -309,28 +308,28 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * A share's weight on a vertex, 0 where it does not hold the vertex.
+	 * Returns [weight] as a `Double`, or `0.0` when `NaN`.
 	 *
-	 * @param Float weight The weight, NaN for none.
+	 * @param Float weight The weight, or `NaN` when unassigned.
 	 * @return Double The weight.
 	 */
 	private fun heldWeight(weight: Float): Double = if (weight.isNaN()) 0.0 else weight.toDouble()
 
 	/**
-	 * Applies the puppet's modifiers as the viewport will.
+	 * Applies Subdivide modifiers with [ModifierUse.Viewport].
 	 *
 	 * @param PuppetModel     model    The puppet.
-	 * @param ModifiedPuppet? previous The last result, or null for a run over everything.
+	 * @param ModifiedPuppet? previous Prior result for incremental evaluation, or null for a full run.
 	 * @return ModifiedPuppet The result.
 	 */
 	private fun apply(model: PuppetModel, previous: ModifiedPuppet? = null): ModifiedPuppet = model.withModifiersApplied(mapOf(subdivideKind.id to subdivideKind), ModifierUse.Viewport, recordingRestPose, previous)
 
 	/**
-	 * Puts one Subdivide on some drawables.
+	 * Adds a Subdivide modifier at [levels] to drawables matching [isIn].
 	 *
 	 * @param PuppetModel model  The puppet.
-	 * @param Int         levels The levels.
-	 * @param Function    isIn   Whether a drawable gets one.
+	 * @param Int         levels The subdivision level.
+	 * @param Function    isIn   Predicate selecting drawables to modify.
 	 * @return PuppetModel The puppet with the modifiers.
 	 */
 	private fun withSubdivideOn(model: PuppetModel, levels: Int, isIn: (Drawable) -> Boolean): PuppetModel {
@@ -340,11 +339,11 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Moves one mesh's base, as an edit of its vertices does.
+	 * Translates all base vertices of [drawableId] by [distance].
 	 *
 	 * @param PuppetModel model      The puppet.
 	 * @param DrawableId  drawableId The drawable.
-	 * @param Float       distance   How far to move it.
+	 * @param Float       distance   The offset added to every position component.
 	 * @return PuppetModel The puppet with that mesh moved.
 	 */
 	private fun nudged(model: PuppetModel, drawableId: DrawableId, distance: Float): PuppetModel =
@@ -363,7 +362,7 @@ class SubdivideCorpusProbeTest {
 		)
 
 	/**
-	 * How many meshes have a deformer among those above them.
+	 * Counts meshes that have [deformer] in their ancestor chain.
 	 *
 	 * @param PuppetModel model    The puppet.
 	 * @param Deformer    deformer The deformer.
@@ -372,11 +371,11 @@ class SubdivideCorpusProbeTest {
 	private fun meshesUnder(model: PuppetModel, deformer: Deformer): Int = model.drawables.count { drawable -> drawable.parentDeformerId?.let { parentId -> model.deformerChain(parentId) }.orEmpty().any { above -> above.id == deformer.id } }
 
 	/**
-	 * Moves the first lattice point of a warp in all its keyforms.
+	 * Translates the first control point of [warp] across all keyforms.
 	 *
 	 * @param PuppetModel   model    The puppet.
 	 * @param Deformer.Warp warp     The warp.
-	 * @param Float         distance How far to move it.
+	 * @param Float         distance The offset added to the first component.
 	 * @return PuppetModel The puppet with that warp changed.
 	 */
 	private fun reshaped(model: PuppetModel, warp: Deformer.Warp, distance: Float): PuppetModel {
@@ -387,10 +386,10 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * How many vertices a mesh has after some levels, whatever the limit.
+	 * Computes the uncapped vertex count of [mesh] after [levels] subdivisions.
 	 *
 	 * @param DrawableMesh mesh   The mesh.
-	 * @param Int          levels The levels.
+	 * @param Int          levels The subdivision level.
 	 * @return Long The vertex count.
 	 */
 	private fun vertexCountAfter(mesh: DrawableMesh, levels: Int): Long {
@@ -408,15 +407,15 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * How many sets of vertex offsets a drawable keeps.
+	 * Counts the keyform cells and non-null blend-shape forms on [drawable].
 	 *
 	 * @param Drawable drawable The drawable.
-	 * @return Int Its keyforms and the forms of its blend shapes.
+	 * @return Int The total offset-set count.
 	 */
 	private fun keyformCount(drawable: Drawable): Int = (drawable.geometryGrid?.cells?.size ?: 0) + drawable.blendShapes.sumOf { binding -> binding.forms.count { form -> form != null } }
 
 	/**
-	 * The kind of deformer chain a drawable is under.
+	 * Classifies [drawable]'s deformer ancestry for reporting.
 	 *
 	 * @param PuppetModel model    The puppet.
 	 * @param Drawable    drawable The drawable.
@@ -434,15 +433,15 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Why a modifier left a mesh alone.
+	 * Returns a short label for [reason].
 	 *
 	 * @param ModifierProblemReason reason The reason.
-	 * @return String The reason in short.
+	 * @return String The short label.
 	 */
 	private fun describe(reason: ModifierProblemReason): String = if (reason is ModifierProblemReason.Refused) reason.messageKey.substringAfterLast('.') else reason.toString()
 
 	/**
-	 * How many there are, their median, 99th percentile, and largest.
+	 * Formats count, median, 99th percentile, and maximum of [values].
 	 *
 	 * @param List<Double> values The values.
 	 * @return String The summary.
@@ -459,10 +458,10 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Times one action.
+	 * Returns the elapsed wall time of [action] in nanoseconds.
 	 *
-	 * @param Function action What to time.
-	 * @return Long The nanoseconds it took.
+	 * @param Function action The block to measure.
+	 * @return Long The elapsed nanoseconds.
 	 */
 	private fun timed(action: () -> Unit): Long {
 		val start = System.nanoTime()
@@ -472,7 +471,7 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * The heap in use once garbage is collected.
+	 * Returns used JVM heap bytes after forcing garbage collection.
 	 *
 	 * @return Long The bytes.
 	 */
@@ -483,23 +482,23 @@ class SubdivideCorpusProbeTest {
 	}
 
 	/**
-	 * Formats a time.
+	 * Formats [nanoseconds] as milliseconds to one decimal place.
 	 *
-	 * @param Long nanoseconds The time.
-	 * @return String The milliseconds.
+	 * @param Long nanoseconds The time in nanoseconds.
+	 * @return String The formatted milliseconds.
 	 */
 	private fun milliseconds(nanoseconds: Long): String = String.format(Locale.ROOT, "%.1f", nanoseconds / 1e6)
 
 	/**
-	 * Formats a size.
+	 * Formats [bytes] as decimal megabytes to one decimal place.
 	 *
-	 * @param Long bytes The size.
-	 * @return String The megabytes.
+	 * @param Long bytes The size in bytes.
+	 * @return String The formatted megabytes.
 	 */
 	private fun megabytes(bytes: Long): String = String.format(Locale.ROOT, "%.1f", bytes / 1e6)
 
 	/**
-	 * Prints one line of the report.
+	 * Prints [line] with the probe prefix.
 	 *
 	 * @param String line The line.
 	 */

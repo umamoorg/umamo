@@ -24,12 +24,12 @@ import org.umamo.runtime.model.withGeometry
  *
  * @property PuppetModel                       model           The evaluated puppet with all modifier stacks cleared.
  * @property List<ModifierProblem>             problems        Diagnostics for modifiers that could not apply.
- * @property List<UnevenSeam>                  unevenSeams     Glued meshes whose seam was split further on one side.
+ * @property List<UnevenSeam>                  unevenSeams     Seams split further on one glued mesh than its partner.
  * @property PuppetModel                       authored        The unmodified source puppet.
  * @property Map<DrawableId, ModifiedDrawable> drawablesById   Per-drawable evaluation records for meshes reached by modifiers.
  * @property Map<Glue, ModifiedGlue>           gluesByAuthored Per-glue records for glues on a mesh that gained midpoints.
- * @property List<GluedGroup>                  gluedGroups     Per-group records for the glued meshes that gained midpoints.
- * @property Map<ModifierKey, RefusalCheck>    refusalChecks   What each modifier whose kind judges its meshes together said.
+ * @property List<GluedGroup>                  gluedGroups     Per-group records for glued meshes that gained midpoints.
+ * @property Map<ModifierKey, RefusalCheck>    refusalChecks   Cached whole-modifier refusal verdicts from [ModifierKind.refusal].
  */
 class ModifiedPuppet internal constructor(
 	val model: PuppetModel,
@@ -47,7 +47,7 @@ class ModifiedPuppet internal constructor(
  *
  * @property Drawable           authored The unmodified source drawable.
  * @property List<ModifierStep> steps    Per-modifier steps executed in order.
- * @property Drawable           modified The resulting drawable, before its midpoints follow its glues.
+ * @property Drawable           modified The resulting drawable, before glue midpoint placement.
  */
 internal class ModifiedDrawable(
 	val authored: Drawable,
@@ -55,9 +55,9 @@ internal class ModifiedDrawable(
 	val modified: Drawable,
 ) {
 	/**
-	 * Ends of every vertex the steps added, in order, as in [ModifierResult.Modified.midpointEnds].
+	 * Returns the endpoint pairs of all vertices added by the steps, in order, matching [ModifierResult.Modified.midpointEnds].
 	 *
-	 * @return IntArray Two per added vertex, or none when no step named any.
+	 * @return IntArray Two endpoint indices per added vertex, or an empty array if no step recorded midpoints.
 	 */
 	fun midpointEnds(): IntArray {
 		if (steps.all { step -> step.midpointEnds.isEmpty() }) {
@@ -82,9 +82,9 @@ internal class ModifiedDrawable(
  * @property Map<String, ModifierValue> settings     The modifier's settings map.
  * @property DrawableGeometry           given        The input geometry.
  * @property RestSources?               rests        Dependencies for any requested rest positions, or null if unused.
- * @property DrawableGeometry           made         What the kind returned (equal to [given] when the modifier did not apply).
- * @property IntArray                   midpointEnds Ends of the added vertices, as in [ModifierResult.Modified.midpointEnds].
- * @property PlacementSources?          placement    What the midpoints' places depend on, or null when they are not placed.
+ * @property DrawableGeometry           made         Raw geometry returned by the kind (equal to [given] when the modifier did not apply).
+ * @property IntArray                   midpointEnds Endpoint pairs of the added vertices, as in [ModifierResult.Modified.midpointEnds].
+ * @property PlacementSources?          placement    Dependencies for midpoint placement, or null when unplaced.
  * @property DrawableGeometry           returned     The output geometry: [made] with its midpoints placed.
  * @property ModifierProblemReason?     problem      Reason the modifier did not apply, or null on success.
  */
@@ -101,7 +101,7 @@ internal class ModifierStep(
 )
 
 /**
- * Names one modifier of a puppet, since modifier ids are unique within one stack alone.
+ * Identifies a modifier within a puppet, since modifier ids are only unique within a single owner's stack.
  *
  * @property ModifierOwner owner      The owning object.
  * @property ModifierId    modifierId The modifier's id within the owner's stack.
@@ -109,12 +109,12 @@ internal class ModifierStep(
 internal data class ModifierKey(val owner: ModifierOwner, val modifierId: ModifierId)
 
 /**
- * What [ModifierKind.refusal] said of one modifier, kept so it is not asked again while the meshes stay as they were.
+ * Cached [ModifierKind.refusal] verdict for one modifier, reused while target mesh topology is unchanged.
  *
- * @property ModifierKind               kind     The kind.
+ * @property ModifierKind               kind     The modifier kind.
  * @property Map<String, ModifierValue> settings The modifier's settings map.
- * @property List<DrawableMesh>         meshes   The meshes the modifier was about to change.
- * @property ModifierProblemReason?     problem  Why it changes none of them, or null when it may.
+ * @property List<DrawableMesh>         meshes   The target meshes passed to the refusal check.
+ * @property ModifierProblemReason?     problem  The refusal or failure reason, or null if permitted.
  */
 internal class RefusalCheck(
 	val kind: ModifierKind,
@@ -123,11 +123,11 @@ internal class RefusalCheck(
 	val problem: ModifierProblemReason?,
 ) {
 	/**
-	 * Returns whether asking again would give the same answer.
+	 * Returns whether this cached verdict still applies without re-running the check.
 	 *
-	 * @param RunnableModifier   runnable  The modifier.
-	 * @param List<DrawableMesh> newMeshes The meshes it is about to change now.
-	 * @return Boolean True when the kind, the settings, and every mesh's vertex count, triangles, and edges match.
+	 * @param RunnableModifier   runnable  The modifier to check.
+	 * @param List<DrawableMesh> newMeshes The current target meshes.
+	 * @return Boolean True when the kind, settings, and every mesh's topology match.
 	 */
 	fun holdsFor(runnable: RunnableModifier, newMeshes: List<DrawableMesh>): Boolean =
 		kind === runnable.kind &&
@@ -161,11 +161,11 @@ internal class RestSources(
 }
 
 /**
- * Dependencies (other than the mesh itself) of where the default pose draws drawables.
+ * Dependencies (other than mesh geometry) affecting where drawables are placed in the default pose.
  *
- * @property List<Drawable>  drawables  The drawables, whose opacity counts too.
+ * @property List<Drawable>  drawables  The drawables (opacity included).
  * @property List<Glue>      glues      The glues between them.
- * @property List<Deformer>  chains     Every deformer carrying one of them, with its ancestors.
+ * @property List<Deformer>  chains     Each carrying deformer and all its ancestors.
  * @property List<Parameter> parameters Model parameters defining the default pose.
  */
 internal class PlacementSources(
@@ -175,7 +175,7 @@ internal class PlacementSources(
 	val parameters: List<Parameter>,
 ) {
 	/**
-	 * Returns whether the default pose would draw them in the same places with [other].
+	 * Returns whether [other] would produce identical default-pose placement.
 	 *
 	 * @param PlacementSources other The dependencies to compare against.
 	 * @return Boolean True when all dependencies match.
@@ -185,10 +185,10 @@ internal class PlacementSources(
 }
 
 /**
- * Record of the midpoints of one group of glued meshes, kept so the next run can use them again.
+ * Cached midpoint-placement record for a connected group of glued meshes.
  *
- * @property PlacementSources          sources    The group, each drawable as its modifiers left it.
- * @property Map<DrawableId, Drawable> placedById The drawables whose midpoints had to follow a glue.
+ * @property PlacementSources          sources    Placement dependencies for the group's post-modifier drawables.
+ * @property Map<DrawableId, Drawable> placedById Drawables whose midpoints were adjusted by glue placement.
  */
 internal class GluedGroup(val sources: PlacementSources, val placedById: Map<DrawableId, Drawable>)
 
@@ -197,15 +197,15 @@ internal class GluedGroup(val sources: PlacementSources, val placedById: Map<Dra
  *
  * For each mesh, its own modifiers run first, then those of ancestor deformers from nearest to root, then those of
  * enclosing parts from innermost to root.  A modifier that fails or refuses leaves the mesh unchanged, and subsequent
- * modifiers still run.  Once every mesh is done, glues are carried onto the new midpoints.  Midpoints are placed so the art
- * does not move at the default pose.
+ * modifiers still run.  Once all meshes finish, glues are propagated onto added midpoints, and midpoints are positioned to
+ * preserve the default pose.
  *
  * When [previous] is supplied, only meshes whose inputs changed are recomputed; unchanged objects reuse their prior
  * instances.
  *
  * @param Map<ModifierKindId, ModifierKind> kinds    Registered modifier kinds.
  * @param ModifierUse                       use      Evaluation context determining which modifiers are enabled.
- * @param RestPose                          restPose Answers for the default pose.
+ * @param RestPose                          restPose Default-pose queries and midpoint placement.
  * @param ModifiedPuppet?                   previous Prior result produced with the same [restPose], or null for a full run.
  * @return ModifiedPuppet The evaluated puppet.  Its [ModifiedPuppet.model] is this instance when no object has modifiers.
  */
@@ -237,24 +237,24 @@ fun PuppetModel.withModifiersApplied(
 internal class RunnableModifier(val owner: ModifierOwner, val modifier: ObjectModifier, val kind: ModifierKind)
 
 /**
- * A drawable on its way through the modifiers that reach it.
+ * Tracks a drawable as modifiers reaching it are applied in order.
  *
  * @property Drawable          authored The unmodified source drawable.
- * @property ModifiedDrawable? last     The previous run's record of it, or null.
+ * @property ModifiedDrawable? last     The previous run's evaluation record, or null.
  */
 private class DrawableSoFar(val authored: Drawable, val last: ModifiedDrawable?) {
 	val authoredGeometry: DrawableGeometry? = authored.geometry()
 
-	/** What the modifiers so far left, or null for a drawable without a mesh. */
+	/** Current geometry after applied modifiers, or null for a meshless drawable. */
 	var geometry: DrawableGeometry? = authoredGeometry
 		private set
 
 	val steps = ArrayList<ModifierStep>()
 
 	/**
-	 * Takes the result of the next modifier.
+	 * Appends the next executed step and advances [geometry].
 	 *
-	 * @param ModifierStep step The modifier's step, run on [geometry].
+	 * @param ModifierStep step The step evaluated against [geometry].
 	 */
 	fun add(step: ModifierStep) {
 		steps.add(step)
@@ -268,7 +268,7 @@ private class DrawableSoFar(val authored: Drawable, val last: ModifiedDrawable?)
  * @property PuppetModel     authored The unmodified source puppet.
  * @property Map             kinds    Registered modifier kinds.
  * @property ModifierUse     use      Target evaluation context.
- * @property RestPose        restPose Answers for the default pose.
+ * @property RestPose        restPose Default-pose queries and midpoint placement.
  * @property ModifiedPuppet? previous Prior result for incremental reuse, or null.
  */
 private class ModifierRun(
@@ -327,10 +327,10 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Takes every drawable with modifiers through them, one modifier at a time over all the meshes it reaches, so a kind
-	 * can judge them together.
+	 * Runs modifiers across their reached drawables, one modifier at a time, so kinds can evaluate all target meshes
+	 * together in [ModifierKind.refusal].
 	 *
-	 * @return Map<DrawableId, ModifiedDrawable> The records of the drawables that have modifiers or are reached by some.
+	 * @return Map<DrawableId, ModifiedDrawable> Evaluation records for drawables that have or are reached by modifiers.
 	 */
 	private fun modifiedDrawables(): Map<DrawableId, ModifiedDrawable> {
 		val soFarById = LinkedHashMap<DrawableId, DrawableSoFar>()
@@ -365,9 +365,9 @@ private class ModifierRun(
 	}
 
 	/**
-	 * The owners of runnable modifiers, each after every owner whose modifiers come before its own on some mesh.
+	 * Returns runnable modifier owners in evaluation order: drawables, then deformers, then parts, innermost first.
 	 *
-	 * @return List<ModifierOwner> The drawables, then the deformers and the parts, the most deeply nested of each first.
+	 * @return List<ModifierOwner> Owners ordered so each precedes its ancestors on every mesh.
 	 */
 	private fun ownersInOrder(): List<ModifierOwner> =
 		buildList {
@@ -383,11 +383,11 @@ private class ModifierRun(
 		}
 
 	/**
-	 * Asks a modifier's kind whether it may change all of these meshes, unless it was asked about the same before.
+	 * Evaluates [ModifierKind.refusal] for [meshes], reusing the cached verdict when topology and settings match.
 	 *
-	 * @param RunnableModifier   runnable The modifier.
-	 * @param List<DrawableMesh> meshes   The meshes it is about to change.
-	 * @return ModifierProblemReason? Why it may not, or null when it may.
+	 * @param RunnableModifier   runnable The modifier to check.
+	 * @param List<DrawableMesh> meshes   The target meshes.
+	 * @return ModifierProblemReason? The refusal or failure reason, or null if permitted.
 	 */
 	private fun refusalOf(runnable: RunnableModifier, meshes: List<DrawableMesh>): ModifierProblemReason? {
 		val refusal = runnable.kind.refusal ?: return null
@@ -414,10 +414,10 @@ private class ModifierRun(
 	}
 
 	/**
-	 * The ends of the vertices added to each glued mesh.
+	 * Collects added-vertex endpoint pairs for each glued mesh that gained midpoints.
 	 *
-	 * @param Map<DrawableId, ModifiedDrawable> drawablesById The records of the drawables modifiers reached.
-	 * @return Map<DrawableId, IntArray> The ends, as [ModifiedDrawable.midpointEnds] has them, by mesh that gained midpoints.
+	 * @param Map<DrawableId, ModifiedDrawable> drawablesById Evaluation records for modified drawables.
+	 * @return Map<DrawableId, IntArray> Endpoint pairs per glued drawable with added midpoints.
 	 */
 	private fun gluedMidpointEnds(drawablesById: Map<DrawableId, ModifiedDrawable>): Map<DrawableId, IntArray> =
 		buildMap {
@@ -431,12 +431,11 @@ private class ModifierRun(
 		}
 
 	/**
-	 * Carries each glue onto the midpoints its two meshes gained, reusing the previous run's pairs while neither mesh
-	 * was split differently.
+	 * Propagates each glue onto added midpoints, reusing prior results while both meshes' splits match.
 	 *
-	 * @param List<Drawable>            drawables Every drawable after its modifiers.
-	 * @param Map<DrawableId, IntArray> endsById  The ends of the vertices added to each glued mesh.
-	 * @return Map<Glue, ModifiedGlue> A record per authored glue on a mesh that gained midpoints.
+	 * @param List<Drawable>            drawables All drawables after modifier evaluation.
+	 * @param Map<DrawableId, IntArray> endsById  Added-vertex endpoint pairs per glued drawable.
+	 * @return Map<Glue, ModifiedGlue> Propagated glue records keyed by authored glue.
 	 */
 	private fun modifiedGlues(drawables: List<Drawable>, endsById: Map<DrawableId, IntArray>): Map<Glue, ModifiedGlue> {
 		if (endsById.isEmpty()) {
@@ -463,7 +462,7 @@ private class ModifierRun(
 
 			modified[glue] =
 				if (last != null && last.meshA.isSplitLike(meshA) && last.meshB.isSplitLike(meshB)) {
-					// The record takes this run's meshes, so an old one is not kept alive by it.
+					// Replace mesh references so the cache does not retain superseded mesh instances.
 					ModifiedGlue(meshA, meshB, last.modified, last.isUneven)
 				} else {
 					glue.onMidpoints(meshA, meshB)
@@ -474,19 +473,19 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Makes the midpoints of glued meshes follow the pull of their glues at the default pose, one group at a time.
+	 * Positions midpoints for each connected group of glued meshes at the default pose, reusing unchanged groups.
 	 *
-	 * @param List<Drawable>            drawables Every drawable after its modifiers.
-	 * @param List<Glue>                glues     The glues, carried onto the midpoints.
-	 * @param Map<DrawableId, IntArray> endsById  The ends of the vertices added to each glued mesh.
-	 * @return List<GluedGroup> A record per group with a mesh that gained midpoints.
+	 * @param List<Drawable>            drawables All drawables after modifier evaluation.
+	 * @param List<Glue>                glues     Glues propagated onto added midpoints.
+	 * @param Map<DrawableId, IntArray> endsById  Added-vertex endpoint pairs per glued drawable.
+	 * @return List<GluedGroup> Placement records for groups containing at least one split mesh.
 	 */
 	private fun gluedGroups(drawables: List<Drawable>, glues: List<Glue>, endsById: Map<DrawableId, IntArray>): List<GluedGroup> {
 		if (endsById.isEmpty()) {
 			return emptyList()
 		}
 
-		// A group is one set that all its members share.
+		// Members of a connected group share a single Set instance.
 		val groups = authored.glueGroups().values.distinct().filter { group -> group.any { drawableId -> drawableId in endsById } }
 
 		return groups.map { group ->
@@ -500,9 +499,9 @@ private class ModifierRun(
 	/**
 	 * Places the midpoints of one group of glued meshes.
 	 *
-	 * @param PlacementSources          sources  The group.
-	 * @param Map<DrawableId, IntArray> endsById The ends of the midpoints of each mesh that gained some.
-	 * @return GluedGroup The record.
+	 * @param PlacementSources          sources  Placement dependencies for the group.
+	 * @param Map<DrawableId, IntArray> endsById Added-vertex endpoint pairs per split drawable in the group.
+	 * @return GluedGroup The placement record.
 	 */
 	private fun gluedGroup(sources: PlacementSources, endsById: Map<DrawableId, IntArray>): GluedGroup {
 		val geometryById = restPose.placeGluedMidpoints(authored.copy(drawables = sources.drawables, glues = sources.glues), endsById)
@@ -516,11 +515,11 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Gives a glued drawable its placed midpoints, as the previous run's instance when they are in the same places.
+	 * Applies glue-placed geometry to [drawable], reusing the prior instance when vertex positions are unchanged.
 	 *
-	 * @param Drawable         drawable The drawable before its midpoints follow its glues.
-	 * @param DrawableGeometry geometry Its mesh after that.
-	 * @return Drawable The drawable with that mesh.
+	 * @param Drawable         drawable The drawable before glue midpoint placement.
+	 * @param DrawableGeometry geometry The geometry after glue midpoint placement.
+	 * @return Drawable The drawable carrying the placed geometry.
 	 */
 	private fun withPlacedGeometry(drawable: Drawable, geometry: DrawableGeometry): Drawable {
 		val last = previous?.gluedGroups?.firstOrNull { group -> drawable.id in group.placedById }
@@ -536,10 +535,10 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Captures what the places of some drawables at the default pose depend on.
+	 * Captures default-pose placement dependencies for [drawables] and [glues].
 	 *
-	 * @param List<Drawable> drawables The drawables.
-	 * @param List<Glue>     glues     The glues between them.
+	 * @param List<Drawable> drawables The target drawables.
+	 * @param List<Glue>     glues     The glues connecting them.
 	 * @return PlacementSources The captured dependencies.
 	 */
 	private fun placementSources(drawables: List<Drawable>, glues: List<Glue>): PlacementSources {
@@ -598,10 +597,10 @@ private class ModifierRun(
 	}
 
 	/**
-	 * A part and every part it is nested in, innermost first.
+	 * Returns [partId] and all enclosing ancestor parts, innermost first.
 	 *
-	 * @param PartId partId The part.
-	 * @return Set<PartId> The parts.
+	 * @param PartId partId The starting part.
+	 * @return Set<PartId> The part chain.
 	 */
 	private fun partsFrom(partId: PartId): Set<PartId> {
 		// The set terminates the walk if the part hierarchy contains a cycle.
@@ -616,10 +615,10 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Applies one modifier to one drawable, reusing what the previous run already has.
+	 * Applies [runnable] to [soFar], reusing the cached step when eligible.
 	 *
-	 * @param RunnableModifier runnable The modifier.
-	 * @param DrawableSoFar    soFar    The drawable, as the modifiers before this one left it.
+	 * @param RunnableModifier runnable The modifier to apply.
+	 * @param DrawableSoFar    soFar    The drawable's accumulated state.
 	 */
 	private fun apply(runnable: RunnableModifier, soFar: DrawableSoFar) {
 		val drawable = soFar.authored
@@ -631,9 +630,9 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Builds the record and resulting drawable once every modifier has run.
+	 * Finalizes the evaluation record and output drawable after all modifiers run.
 	 *
-	 * @param DrawableSoFar soFar The drawable.
+	 * @param DrawableSoFar soFar The drawable's accumulated state.
 	 * @return ModifiedDrawable The evaluation record and resulting drawable.
 	 */
 	private fun modified(soFar: DrawableSoFar): ModifiedDrawable {
@@ -652,8 +651,8 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Returns whether [known] can be reused for [runnable] and [geometry] without re-running the modifier.  Its midpoints
-	 * may still have to be placed again.
+	 * Returns whether [known] can be reused for [runnable] and [geometry] without re-running the modifier.  Midpoint
+	 * placement is still re-checked separately.
 	 *
 	 * @param ModifierStep     known    The cached step from the previous run.
 	 * @param RunnableModifier runnable The modifier to evaluate.
@@ -673,7 +672,7 @@ private class ModifierRun(
 	 * @param RunnableModifier runnable The modifier to execute.
 	 * @param Drawable         drawable The target drawable.
 	 * @param DrawableGeometry geometry The input geometry from preceding steps.
-	 * @return ModifierStep The recorded step, its midpoints not placed yet.
+	 * @return ModifierStep The recorded step prior to midpoint placement.
 	 */
 	private fun run(runnable: RunnableModifier, drawable: Drawable, geometry: DrawableGeometry): ModifierStep {
 		val requested = LinkedHashSet<DeformerId>()
@@ -716,21 +715,21 @@ private class ModifierRun(
 	}
 
 	/**
-	 * Puts a step's midpoints where the default pose draws the middle of their edges.
+	 * Places a step's midpoints on the default-pose edge midpoints.
 	 *
-	 * An edit that could have moved them often does not, as a new keyform at another pose.  The step then keeps its
-	 * geometry, so nothing after it runs again.
+	 * When a dependency edit leaves positions unchanged (e.g., a keyform at a different pose), the prior geometry instance
+	 * is retained so downstream steps can be reused.
 	 *
-	 * @param ModifierStep step     The step, its midpoints placed or not.
+	 * @param ModifierStep step     The step to update.
 	 * @param Drawable     drawable The target drawable.
-	 * @return ModifierStep The step with its midpoints placed, or [step] itself when they already are or there are none.
+	 * @return ModifierStep The step with placed midpoints, or [step] when unchanged or without midpoints.
 	 */
 	private fun withMidpointsPlaced(step: ModifierStep, drawable: Drawable): ModifierStep {
 		if (step.midpointEnds.isEmpty()) {
 			return step
 		}
 
-		// A kind before this one may have weighted the mesh to other deformers.
+		// Earlier modifiers may have added skin weights referencing additional deformers.
 		val chains = drawable.withGeometry(step.given).carryingDeformers().flatMap { deformerId -> authored.deformerChain(deformerId) }
 		val sources = PlacementSources(listOf(drawable), glues = emptyList(), chains, authored.parameters)
 
@@ -823,9 +822,9 @@ private fun ownerKindOf(deformer: Deformer): ModifierOwnerKind =
 	}
 
 /**
- * Returns whether two placements of the same midpoints put them in the same places.
+ * Returns whether two geometries have identical vertex and rest positions.
  *
- * @param DrawableGeometry other The other placement, of the same mesh.
+ * @param DrawableGeometry other The geometry to compare against.
  * @return Boolean True when every position and rest position matches.
  */
 private fun DrawableGeometry.isPlacedLike(other: DrawableGeometry): Boolean {

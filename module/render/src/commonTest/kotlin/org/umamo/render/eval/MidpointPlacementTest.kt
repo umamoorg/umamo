@@ -33,10 +33,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Tests that midpoints are placed where the default pose draws the middle of their edges, under bent warps, under weights,
- * and beside glue.
+ * Tests that midpoints are placed at the default-pose midpoint of their edges under bent warps,
+ * skin weights, and glue.
  *
- * The warp's lattice has three rows of two points, 100 apart, with the middle row pushed 40 along x.
+ * The warp lattice has three rows of two points spaced 100 apart, with the middle row shifted 40 along x.
  */
 class MidpointPlacementTest {
 	private val parameter = ParameterId("P")
@@ -44,10 +44,10 @@ class MidpointPlacementTest {
 	private val art = DrawableId("art")
 	private val other = DrawableId("other")
 
-	/** One midpoint on each side of a triangle, then one between the first two of those. */
+	/** One midpoint on each triangle edge, followed by a midpoint between the first two. */
 	private val ends = intArrayOf(0, 1, 1, 2, 0, 2, 3, 4)
 
-	/** A triangle in the warp's coordinates, each side of which crosses the middle row or lies within one half. */
+	/** A triangle in warp space whose edges cross the middle row or lie inside one half. */
 	private val triangle = floatArrayOf(0.1f, 0.1f, 0.9f, 0.9f, 0.2f, 0.8f)
 
 	private val bent = floatArrayOf(0f, 0f, 100f, 0f, 40f, 100f, 140f, 100f, 0f, 200f, 100f, 200f)
@@ -64,7 +64,7 @@ class MidpointPlacementTest {
 	private fun puppet(drawables: List<Drawable>, points: FloatArray = bent, glues: List<Glue> = emptyList()): PuppetModel =
 		PuppetModel(listOf(Parameter(parameter, "P", 0f, 1f, 0f)), parts = emptyList(), deformers = listOf(warpOf(points)), drawables = drawables, rootChildren = emptyList(), rootPartId = null, glues = glues)
 
-	/** These values with the average of each pair of [ends] after them. */
+	/** Returns these coordinates with the average of each pair in [ends] appended. */
 	private fun FloatArray.withMiddles(ends: IntArray = this@MidpointPlacementTest.ends): FloatArray {
 		val values = toMutableList()
 
@@ -75,7 +75,7 @@ class MidpointPlacementTest {
 		return values.toFloatArray()
 	}
 
-	/** A drawable's mesh with a vertex halfway between each pair of [ends] in all it stores.  Weights are left alone. */
+	/** Subdivides the drawable's mesh by inserting midpoints for [ends] across stored position and delta arrays; weights are unchanged. */
 	private fun Drawable.split(): DrawableGeometry {
 		val given = assertNotNull(geometry())
 		val local = given.mesh.localPositions.withMiddles()
@@ -95,7 +95,7 @@ class MidpointPlacementTest {
 
 	private fun worldOf(model: PuppetModel, pose: Map<ParameterId, Float> = emptyMap()): Map<DrawableId, FloatArray> = CpuDeformationEvaluator().evaluate(model, pose).worldPositions
 
-	/** Asserts that the default pose draws every midpoint in the middle of its edge, and the other vertices where they were. */
+	/** Asserts that the default pose renders each midpoint at its edge midpoint and leaves original vertices unchanged. */
 	private fun assertStays(before: FloatArray, after: FloatArray, message: String = "") {
 		assertContentEquals(before, after.copyOf(before.size), message)
 		val middles = before.withMiddles()
@@ -122,7 +122,7 @@ class MidpointPlacementTest {
 		assertSame(mesh.localPositions, mesh.defaultPositions, "a mesh at its default form stays at it")
 	}
 
-	/** Keyed offsets and the default form are measured in the same space, so the offsets stay and the default form goes along. */
+	/** Keyed offsets and the default form share the same space, so offsets stay unchanged while the default form shifts. */
 	@Test
 	fun theOffsetsStayAndTheDefaultFormGoesAlong() {
 		val offsets = KeyformGrid(listOf(KeyformAxis(parameter, floatArrayOf(0f, 1f))), listOf(floatArrayOf(0.05f, 0f, -0.1f, 0f, 0f, 0.1f), FloatArray(6)).mapIndexed { key, deltas -> KeyformCell(intArrayOf(key), MeshDeltaForm(deltas)) })
@@ -148,7 +148,7 @@ class MidpointPlacementTest {
 		}
 	}
 
-	/** A mesh that fades in at another pose is placed too: its warp is as bent there as here. */
+	/** A mesh hidden at the default pose is still placed because its warp is equally curved when visible. */
 	@Test
 	fun aMeshThatIsNotSeenIsPlaced() {
 		val authored = drawable(art, warp, meshOf(triangle), opacity = 0f)
@@ -156,7 +156,7 @@ class MidpointPlacementTest {
 		assertStays(worldOf(puppet(listOf(authored))).getValue(art), worldOf(puppet(listOf(authored.placed()))).getValue(art))
 	}
 
-	/** A warp squashed onto a line has no one place for a point on it, so the midpoints stay halfway. */
+	/** A warp collapsed onto a line cannot invert points uniquely, so midpoints remain linearly interpolated. */
 	@Test
 	fun aWarpThatCannotReachThePlaceLeavesThemHalfway() {
 		val squashed = FloatArray(12) { component -> if (component % 2 == 0) 0f else bent[component] + if (component in 4..7) 30f else 0f }
@@ -165,7 +165,7 @@ class MidpointPlacementTest {
 		assertContentEquals(authored.split().mesh.localPositions, assertNotNull(authored.placed(squashed).mesh).localPositions)
 	}
 
-	/** An added vertex with no ends stays where its modifier put it. */
+	/** An added vertex without endpoint pairs stays where its modifier placed it. */
 	@Test
 	fun aVertexThatIsNoMidpointStays() {
 		val authored = drawable(art, warp, meshOf(triangle))
@@ -177,7 +177,7 @@ class MidpointPlacementTest {
 		assertFalse(placed.contentEquals(withOneMore.mesh.localPositions), "probe sanity: the others were placed")
 	}
 
-	/** A midpoint is drawn from every space it has weight in, so it is moved in each. */
+	/** A weighted midpoint is adjusted in every space that influences it. */
 	@Test
 	fun weightedMidpointsArePlacedInEverySpace() {
 		val members = intArrayOf(0, 1)
@@ -188,7 +188,7 @@ class MidpointPlacementTest {
 				skin =
 					SkinBinding(
 						listOf(
-							// Of the midpoints, only the ones on sides with an end that has weight have any.
+							// Only midpoints on edges with at least one weighted endpoint carry weight.
 							SkinInfluence(warp, intArrayOf(0, 1, 3, 4, 5, 6), floatArrayOf(1f, 0.5f, 0.75f, 0.25f, 0.5f, 0.5f), triangle.withMiddles().let { rests -> rests.copyOf(4) + rests.copyOfRange(6, 14) }),
 						),
 					),
@@ -201,7 +201,7 @@ class MidpointPlacementTest {
 		assertFalse(split.skin?.influences?.single()?.restPositions.contentEquals(placed.skin?.influences?.single()?.restPositions))
 	}
 
-	/** Where the bent warp puts points, as canvas positions of a mesh with no deformer. */
+	/** Maps warp-local coordinates to canvas positions for an unparented mesh. */
 	private fun worldToCanvas(local: FloatArray): FloatArray = assertNotNull(parentSpaceAt(puppet(emptyList()), warp)).localToWorld(local).also { world -> (1 until world.size step 2).forEach { component -> world[component] = -world[component] } }
 
 	// Glue.
@@ -211,10 +211,10 @@ class MidpointPlacementTest {
 
 	private fun rootMesh(positions: FloatArray): DrawableMesh = DrawableMesh.withLocalEqualToCanvas(positions, FloatArray(positions.size), IntArray(0))
 
-	/** Where the default pose draws two glued meshes before they are split, with their midpoints halfway, and with them placed. */
+	/** Rendered positions of two glued meshes before splitting, after naive subdivision, and after placement. */
 	private class GluedPlaces(val before: Map<DrawableId, FloatArray>, val halfway: Map<DrawableId, FloatArray>, val after: Map<DrawableId, FloatArray>, val moved: Set<DrawableId>)
 
-	/** Places both meshes of a glue, the glue carried onto the midpoint between its two pairs when [isCarried]. */
+	/** Places midpoints for both glued meshes, adding a glue pair on the midpoint when [isCarried] is true. */
 	private fun placedWithGlue(pairs: List<GluePair>, isCarried: Boolean, rightOpacity: Float = 1f): GluedPlaces {
 		val authored = listOf(drawable(art, null, rootMesh(left)), drawable(other, null, rootMesh(right), rightOpacity))
 		val between = GluePair(3, 3, (pairs[0].weightA + pairs[1].weightA) / 2f, (pairs[0].weightB + pairs[1].weightB) / 2f)
@@ -233,7 +233,7 @@ class MidpointPlacementTest {
 		)
 	}
 
-	/** Glue that closes its seam, closes it in part, pulls one side alone, and pulls its ends by different weights. */
+	/** Covers fully closed, partially closed, one-sided, and asymmetrically weighted glue seams. */
 	@Test
 	fun gluePullsAMidpointLikeItsEnds() {
 		val cases =
@@ -254,7 +254,7 @@ class MidpointPlacementTest {
 		}
 	}
 
-	/** A mesh the default pose hides keeps its midpoints, and the one it is glued to is placed all the same. */
+	/** A mesh hidden at the default pose keeps its midpoints while its visible partner is still adjusted. */
 	@Test
 	fun aHiddenMeshIsNotPulled() {
 		val places = placedWithGlue(listOf(GluePair(0, 0, 0.5f, 0.5f), GluePair(1, 1, 0.25f, 0.5f)), isCarried = false, rightOpacity = 0f)
@@ -263,12 +263,12 @@ class MidpointPlacementTest {
 		assertStays(places.before.getValue(art), places.after.getValue(art))
 	}
 
-	/** Glue that pulls two vertices past each other has no place that settles, and looking for one never makes it worse. */
+	/** Over-weighted glue that pulls vertices past each other does not converge; iteration stops before making error worse. */
 	@Test
 	fun glueThatPullsTooFarIsNotMadeWorse() {
 		val places = placedWithGlue(listOf(GluePair(0, 0, 1f, 1f), GluePair(1, 1, 0.5f, 1f)), isCarried = true)
 
-		/** The furthest any midpoint is from the middle of its edge. */
+		/** Maximum distance of any midpoint from its edge midpoint. */
 		fun furthest(drawn: Map<DrawableId, FloatArray>): Float =
 			drawn.maxOf { (drawableId, world) ->
 				val middles = places.before.getValue(drawableId).withMiddles()

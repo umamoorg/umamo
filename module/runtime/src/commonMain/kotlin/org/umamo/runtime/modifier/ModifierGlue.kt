@@ -7,18 +7,15 @@ import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.edgeKeyOf
 
 /*
- * Gluing the midpoints modifiers add along a seam.
+ * Propagates glues onto midpoints added by modifiers along a seam.
  *
- * A glue joins vertices, so a seam whose edges are split can open at every new vertex.  Each modifier sees one mesh,
- * which makes this a step of its own once all of them are done.
- *
- * A new pair only ever joins two new vertices.  Glued to one of the rigger's own, it could take the place of a weld
- * that vertex already has, and move it.
+ * Because modifiers operate on one mesh at a time, seam propagation runs after all per-mesh modifiers complete.
+ * New pairs only join two newly added vertices; pairing a new vertex with an authored one could displace an existing
+ * weld.
  */
 
 /**
- * Two glued meshes whose seam has an edge that modifiers split on one side only.  The vertices the other mesh lacks are
- * not glued, so the seam can open there.
+ * Pair of glued drawables whose seam was split on one side only, leaving unglued midpoints on that side.
  *
  * @property DrawableId meshA The glue's first mesh.
  * @property DrawableId meshB The glue's second mesh.
@@ -26,26 +23,26 @@ import org.umamo.runtime.model.edgeKeyOf
 data class UnevenSeam(val meshA: DrawableId, val meshB: DrawableId)
 
 /**
- * Returns whether two meshes have the same vertex count, triangles, and loose edges, wherever their vertices are.
+ * Returns whether two meshes share the same vertex count, triangles, and loose edges, ignoring vertex positions.
  *
  * @param DrawableMesh other The mesh to compare against.
- * @return Boolean True when they match.
+ * @return Boolean True when topology matches.
  */
 internal fun DrawableMesh.isConnectedLike(other: DrawableMesh): Boolean =
 	vertexCount == other.vertexCount && indices.contentEquals(other.indices) && looseEdges.contentEquals(other.looseEdges)
 
 /**
- * One mesh of a glue after its modifiers.
+ * One endpoint mesh of a glue after modifier evaluation.
  *
  * @property DrawableMesh mesh         The mesh.
- * @property IntArray     midpointEnds Ends of the vertices its modifiers added, as in [ModifierResult.Modified.midpointEnds].
+ * @property IntArray     midpointEnds Endpoint pairs for added vertices, as in [ModifierResult.Modified.midpointEnds].
  */
 internal class GluedMesh(val mesh: DrawableMesh, val midpointEnds: IntArray) {
-	/** How many vertices the modifiers added, or 0 when they named no midpoint. */
+	/** Number of vertices added by modifiers, or 0 if no midpoints were recorded. */
 	private val addedCount: Int get() = midpointEnds.size / 2
 
 	/**
-	 * Returns whether a glue's new pairs would be the same on [other], which may have its vertices in other places.
+	 * Returns whether [other] has identical midpoint records and topology, ignoring vertex positions.
 	 *
 	 * @param GluedMesh other The mesh to compare against.
 	 * @return Boolean True when both have the same midpoints and edges.
@@ -56,7 +53,7 @@ internal class GluedMesh(val mesh: DrawableMesh, val midpointEnds: IntArray) {
 	/**
 	 * Calls [visit] for every midpoint, in order.
 	 *
-	 * @param Function visit Called with the midpoint's vertex and its two ends.
+	 * @param Function visit Called with the midpoint vertex index and its two endpoint indices.
 	 */
 	inline fun forEachMidpoint(visit: (Int, Int, Int) -> Unit) {
 		val firstAdded = mesh.vertexCount - addedCount
@@ -69,9 +66,9 @@ internal class GluedMesh(val mesh: DrawableMesh, val midpointEnds: IntArray) {
 	}
 
 	/**
-	 * Indexes the midpoints by the edge each was put on.
+	 * Indexes midpoints by the edge they bisect.
 	 *
-	 * @return Map<Long, Int> The midpoint's vertex by [edgeKeyOf] its ends.
+	 * @return Map<Long, Int> Midpoint vertex index keyed by [edgeKeyOf] of its endpoints.
 	 */
 	fun midpointByEdge(): Map<Long, Int> {
 		val midpoints = HashMap<Long, Int>(midpointEnds.size)
@@ -81,9 +78,9 @@ internal class GluedMesh(val mesh: DrawableMesh, val midpointEnds: IntArray) {
 	}
 
 	/**
-	 * Returns the edges the mesh has now, of its triangles and loose ones alike.
+	 * Returns all current triangle and loose edges of the mesh.
 	 *
-	 * @return Set<Long> The edges, each as [edgeKeyOf] its ends.
+	 * @return Set<Long> Edge keys produced by [edgeKeyOf].
 	 */
 	fun edges(): Set<Long> {
 		val edges = HashSet<Long>(mesh.indices.size + mesh.looseEdges.size)
@@ -102,29 +99,29 @@ internal class GluedMesh(val mesh: DrawableMesh, val midpointEnds: IntArray) {
 }
 
 /**
- * Record of one glue carried onto its meshes' midpoints, kept so the next run can use it again.
+ * Cached record of a glue propagated onto its meshes' added midpoints.
  *
  * @property GluedMesh meshA    The first mesh.
  * @property GluedMesh meshB    The second mesh.
- * @property Glue      modified The glue with its new pairs, or the authored one when it gained none.
- * @property Boolean   isUneven Whether an edge of the seam was split on one side only.
+ * @property Glue      modified The updated glue, or the authored glue if no pairs were added.
+ * @property Boolean   isUneven True if any seam edge was split on only one side.
  */
 internal class ModifiedGlue(val meshA: GluedMesh, val meshB: GluedMesh, val modified: Glue, val isUneven: Boolean)
 
 /**
- * Glues every midpoint between two glued vertices to the midpoint between their partners, with the average of the two
- * pairs' weights.  The authored pairs stay first.
+ * Pairs each midpoint between two glued vertices with the midpoint between their partners using averaged weights,
+ * preserving authored pairs first.
  *
  * @param GluedMesh meshA This glue's first mesh.
  * @param GluedMesh meshB Its second mesh.
- * @return ModifiedGlue The glue on the split meshes.
+ * @return ModifiedGlue The propagated glue record.
  */
 internal fun Glue.onMidpoints(meshA: GluedMesh, meshB: GluedMesh): ModifiedGlue {
 	val pairsByVertexA = pairs.groupByTo(HashMap()) { pair -> pair.indexA }
 	val midpointByEdgeB = meshB.midpointByEdge()
 	val added = ArrayList<GluePair>()
 
-	// A midpoint's ends come before it, so one pass also covers midpoints between midpoints.
+	// Midpoint endpoints always precede the midpoint, so a single pass handles recursive splits.
 	meshA.forEachMidpoint { vertex, first, second ->
 		val pairsHere = LinkedHashMap<Int, GluePair>()
 
@@ -150,17 +147,17 @@ internal fun Glue.onMidpoints(meshA: GluedMesh, meshB: GluedMesh): ModifiedGlue 
 }
 
 /**
- * Returns whether [split] has a midpoint on an edge of the seam that [other] still has in one piece.  An edge between
- * two glued vertices that [other] never had is not one the seam follows, so it does not count.
+ * Returns whether [split] bisects a seam edge that remains unsplit in [other].  Edges between glued vertices absent from
+ * [other] are not part of the seam and are ignored.
  *
- * @param GluedMesh           split          The mesh whose midpoints are looked at.
- * @param Map<Int, List<Int>> partnersOf     Every glued vertex of [split] with its partners in [other].
- * @param GluedMesh           other          The mesh on the other side.
- * @param Map<Long, Int>      otherMidpoints The midpoints of [other], as [GluedMesh.midpointByEdge] has them.
- * @return Boolean True when such an edge exists.
+ * @param GluedMesh           split          The mesh whose midpoints are inspected.
+ * @param Map<Int, List<Int>> partnersOf     Partner vertices in [other] for each glued vertex in [split].
+ * @param GluedMesh           other          The opposing mesh.
+ * @param Map<Long, Int>      otherMidpoints Midpoint index map for [other] from [GluedMesh.midpointByEdge].
+ * @return Boolean True if an unsplit opposing seam edge exists.
  */
 private fun splitsAnEdgeLeftWholeIn(split: GluedMesh, partnersOf: Map<Int, List<Int>>, other: GluedMesh, otherMidpoints: Map<Long, Int>): Boolean {
-	// Only built once a midpoint has nothing to be glued to, so an evenly split seam skips it.
+	// Lazily constructed only when a midpoint has no matching partner midpoint.
 	val wholeEdges by lazy(LazyThreadSafetyMode.NONE) { other.edges() }
 
 	split.forEachMidpoint { _, first, second ->

@@ -137,7 +137,7 @@ class NoticeTextTest {
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
 		}
 
-	/** Each reason Subdivide leaves a mesh as it is has a message of its own, and the limit shows in the two about it. */
+	/** Each Subdivide refusal reason resolves to a distinct message, and the vertex-limit messages include the limit. */
 	@Test
 	fun theSubdivideRefusalsReadTheirOwnMessages() =
 		runComposeUiTest {

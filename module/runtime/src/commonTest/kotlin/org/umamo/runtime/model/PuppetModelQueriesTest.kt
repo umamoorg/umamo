@@ -103,7 +103,7 @@ class PuppetModelQueriesTest {
 		assertNull(names[hiddenId])
 	}
 
-	/** Drawables glued through others are one group, in whatever order the glues name them. */
+	/** Drawables connected transitively by glues form one group regardless of glue order. */
 	@Test
 	fun glueGroupsReachThroughOtherDrawables() {
 		val ids = List(6) { index -> DrawableId("glued$index") }

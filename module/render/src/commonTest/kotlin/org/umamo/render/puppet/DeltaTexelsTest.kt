@@ -67,7 +67,7 @@ class DeltaTexelsTest {
 		assertEquals(0f to 0f, texelAt(texels, 2, vertexIndex = 1, cellIndex = 1))
 	}
 
-	/** A device with too few rows gets a wider texture of no more rows than it can hold, with room for every texel. */
+	/** Wraps delta texels into wider rows when vertexCount exceeds the device's max texture edge. */
 	@Test
 	fun aDeltaTextureRunsOnPastTheDevicesRows() {
 		val device = RecordingRenderDevice(maxTextureEdge = 16)

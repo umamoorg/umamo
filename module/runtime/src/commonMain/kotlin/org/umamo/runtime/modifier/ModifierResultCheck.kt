@@ -7,11 +7,11 @@ import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withGeometry
 
 /**
- * Validates what a modifier kind returned so faulty kinds leave the mesh unchanged instead of breaking evaluation,
- * rendering, or export.
+ * Validates a modifier kind's result so faulty kinds leave the mesh unchanged instead of breaking evaluation, rendering,
+ * or export.
  *
  * @param DrawableGeometry        given    The input geometry passed to the kind.
- * @param ModifierResult.Modified result   What the kind returned.
+ * @param ModifierResult.Modified result   The modifier result.
  * @param Drawable                drawable The owning drawable.
  * @return String? Description of the first validation failure for logging, or null when valid.
  */
@@ -42,11 +42,11 @@ private fun mistakeInVertices(given: DrawableMesh, returned: DrawableMesh): Stri
 	}
 
 /**
- * Checks that the ends named for the added vertices are two per vertex and come before it.
+ * Checks that [midpointEnds] contains two preceding vertex indices (or [NOT_A_MIDPOINT] pairs) per added vertex.
  *
- * @param Int      givenCount    How many vertices the kind was given.
- * @param Int      returnedCount How many it returned.
- * @param IntArray midpointEnds  The ends, as in [ModifierResult.Modified.midpointEnds].
+ * @param Int      givenCount    Input vertex count.
+ * @param Int      returnedCount Output vertex count.
+ * @param IntArray midpointEnds  Endpoint pairs, as in [ModifierResult.Modified.midpointEnds].
  * @return String? Description of the violation, or null when valid.
  */
 private fun mistakeInMidpoints(givenCount: Int, returnedCount: Int, midpointEnds: IntArray): String? {
