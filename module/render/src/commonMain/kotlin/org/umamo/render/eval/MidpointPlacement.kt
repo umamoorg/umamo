@@ -9,6 +9,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.carryingDeformers
+import org.umamo.runtime.model.deformersWithAncestors
 import org.umamo.runtime.model.geometry
 import org.umamo.runtime.model.withGeometry
 import org.umamo.runtime.modifier.NOT_A_MIDPOINT
@@ -201,10 +202,9 @@ private fun averageOverEnds(values: FloatArray, midpointEnds: IntArray) {
  */
 private fun withCarriersOf(model: PuppetModel, drawables: List<Drawable>): PuppetModel {
 	val ids = drawables.mapTo(HashSet()) { drawable -> drawable.id }
-	val carriers = drawables.flatMapTo(LinkedHashSet()) { drawable -> drawable.carryingDeformers() }
-	val deformers = carriers.flatMapTo(LinkedHashSet()) { deformerId -> ancestorChain(model, deformerId) }
+	val deformers = model.deformersWithAncestors(drawables.flatMap { drawable -> drawable.carryingDeformers() })
 
-	return model.copy(drawables = drawables, deformers = deformers.toList(), glues = model.glues.filter { glue -> glue.meshA in ids && glue.meshB in ids })
+	return model.copy(drawables = drawables, deformers = deformers, glues = model.glues.filter { glue -> glue.meshA in ids && glue.meshB in ids })
 }
 
 /**

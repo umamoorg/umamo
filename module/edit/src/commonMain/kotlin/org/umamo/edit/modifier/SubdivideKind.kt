@@ -6,6 +6,7 @@ import org.umamo.edit.mesh.VertexSource
 import org.umamo.edit.mesh.editedMesh
 import org.umamo.edit.mesh.remapPerVertex
 import org.umamo.edit.mesh.withTopologyEdit
+import org.umamo.geometry.packUndirectedPair
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableMesh
@@ -128,7 +129,7 @@ internal fun subdivisionLevels(mesh: DrawableMesh, levelCount: Int, vertexLimit:
 		val midpointBySide = HashMap<Long, Int>(edgeEndpoints.size)
 
 		for (edgeIndex in 0 until edgeCount) {
-			midpointBySide[ElementTopology.sideKey(edgeEndpoints[edgeIndex * 2], edgeEndpoints[edgeIndex * 2 + 1])] = vertexCount + edgeIndex
+			midpointBySide[packUndirectedPair(edgeEndpoints[edgeIndex * 2], edgeEndpoints[edgeIndex * 2 + 1])] = vertexCount + edgeIndex
 		}
 
 		val level = SubdivisionLevel(edgeEndpoints, splitTriangles(indices, midpointBySide), splitEdges(looseEdges, midpointBySide))
@@ -167,7 +168,7 @@ internal fun subdividedVertexCount(mesh: DrawableMesh, levelCount: Int): Long {
  * Splits each triangle into three corner sub-triangles and one center sub-triangle, preserving winding order.
  *
  * @param IntArray       indices        Source triangle indices.
- * @param Map<Long, Int> midpointBySide Midpoint vertex index for each edge, keyed by [ElementTopology.sideKey].
+ * @param Map<Long, Int> midpointBySide Midpoint vertex index for each edge, keyed by [packUndirectedPair].
  * @return IntArray Subdivided triangle indices.
  */
 private fun splitTriangles(indices: IntArray, midpointBySide: Map<Long, Int>): IntArray {
@@ -177,9 +178,9 @@ private fun splitTriangles(indices: IntArray, midpointBySide: Map<Long, Int>): I
 		val first = indices[triangleStart]
 		val second = indices[triangleStart + 1]
 		val third = indices[triangleStart + 2]
-		val firstToSecond = midpointBySide.getValue(ElementTopology.sideKey(first, second))
-		val secondToThird = midpointBySide.getValue(ElementTopology.sideKey(second, third))
-		val thirdToFirst = midpointBySide.getValue(ElementTopology.sideKey(third, first))
+		val firstToSecond = midpointBySide.getValue(packUndirectedPair(first, second))
+		val secondToThird = midpointBySide.getValue(packUndirectedPair(second, third))
+		val thirdToFirst = midpointBySide.getValue(packUndirectedPair(third, first))
 
 		// The triangle at each corner in turn, then the middle one.
 		intArrayOf(first, firstToSecond, thirdToFirst, firstToSecond, second, secondToThird, thirdToFirst, secondToThird, third, firstToSecond, secondToThird, thirdToFirst)
@@ -193,7 +194,7 @@ private fun splitTriangles(indices: IntArray, midpointBySide: Map<Long, Int>): I
  * Splits each loose edge into two segments meeting at its midpoint.
  *
  * @param IntArray       looseEdges     Source loose-edge endpoint pairs.
- * @param Map<Long, Int> midpointBySide Midpoint vertex index for each edge, keyed by [ElementTopology.sideKey].
+ * @param Map<Long, Int> midpointBySide Midpoint vertex index for each edge, keyed by [packUndirectedPair].
  * @return IntArray Split loose-edge pairs, low vertex index first.
  */
 private fun splitEdges(looseEdges: IntArray, midpointBySide: Map<Long, Int>): IntArray =
@@ -204,7 +205,7 @@ private fun splitEdges(looseEdges: IntArray, midpointBySide: Map<Long, Int>): In
 		if (slot % 2 == 0) {
 			looseEdges[end]
 		} else {
-			midpointBySide.getValue(ElementTopology.sideKey(looseEdges[end], looseEdges[end xor 1]))
+			midpointBySide.getValue(packUndirectedPair(looseEdges[end], looseEdges[end xor 1]))
 		}
 	}
 

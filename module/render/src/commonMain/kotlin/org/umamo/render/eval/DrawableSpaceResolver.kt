@@ -8,6 +8,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.carryingDeformers
+import org.umamo.runtime.model.deformersWithAncestors
 
 /**
  * Batch resolver for drawable local/world mappings and posed shapes at one (model, pose).  Bakes
@@ -34,8 +35,7 @@ class DrawableSpaceResolver(
 		val deformers =
 			drawableIds
 				?.flatMap { drawableId -> drawableById[drawableId]?.carryingDeformers().orEmpty() }
-				?.flatMapTo(LinkedHashSet()) { deformerId -> ancestorChain(model, deformerId) }
-				?.toList()
+				?.let { carriers -> model.deformersWithAncestors(carriers) }
 				?: model.deformers
 		buildDeformerWorlds(deformers, pose.paramValue, pose.defaultValue, formOverrides = formOverrides)
 	}

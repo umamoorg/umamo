@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.geometry.packUndirectedPair
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
@@ -217,7 +218,7 @@ class ElementTopology(
 			var written = 0
 
 			forEachRingEdge(faceCorners, cornersPerFace) { from, to ->
-				if (seen.add(sideKey(from, to))) {
+				if (seen.add(packUndirectedPair(from, to))) {
 					endpoints[written] = minOf(from, to)
 					endpoints[written + 1] = maxOf(from, to)
 					written += 2
@@ -239,7 +240,7 @@ class ElementTopology(
 			val shared = HashSet<Long>(faceCorners.size)
 
 			forEachRingEdge(faceCorners, cornersPerFace) { from, to ->
-				val side = sideKey(from, to)
+				val side = packUndirectedPair(from, to)
 
 				if (!seen.add(side)) {
 					shared.add(side)
@@ -250,7 +251,7 @@ class ElementTopology(
 			var written = 0
 
 			forEachRingEdge(faceCorners, cornersPerFace) { from, to ->
-				if (sideKey(from, to) !in shared) {
+				if (packUndirectedPair(from, to) !in shared) {
 					endpoints[written] = minOf(from, to)
 					endpoints[written + 1] = maxOf(from, to)
 					written += 2
@@ -259,15 +260,6 @@ class ElementTopology(
 
 			return endpoints
 		}
-
-		/**
-		 * Packs an edge's two vertex indices into an order-independent key.
-		 *
-		 * @param Int from One corner.
-		 * @param Int to   The other corner.
-		 * @return Long The key.
-		 */
-		internal fun sideKey(from: Int, to: Int): Long = (minOf(from, to).toLong() shl 32) or maxOf(from, to).toLong()
 
 		/**
 		 * Runs [visit] over every face's sides in face order: each pair of consecutive corners, the last back to the

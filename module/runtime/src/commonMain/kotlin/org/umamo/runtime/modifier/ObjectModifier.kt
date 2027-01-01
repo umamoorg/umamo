@@ -1,5 +1,6 @@
 package org.umamo.runtime.modifier
 
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.PuppetModel
 import kotlin.jvm.JvmInline
 
@@ -90,6 +91,18 @@ data class ObjectModifier(
 			ModifierUse.Export -> isInExport
 		}
 }
+
+/**
+ * Returns a copy of this deformer with its modifiers replaced.
+ *
+ * @param List<ObjectModifier> modifiers The new modifiers, in application order.
+ * @return Deformer The updated deformer.
+ */
+fun Deformer.withModifiers(modifiers: List<ObjectModifier>): Deformer =
+	when (this) {
+		is Deformer.Warp -> copy(modifiers = modifiers)
+		is Deformer.Rotation -> copy(modifiers = modifiers)
+	}
 
 /**
  * Returns non-empty modifier stacks keyed by owner, ordered parts, then deformers, then drawables, each in model order.
