@@ -15,6 +15,7 @@ import org.umamo.edit.WeightTool
 import org.umamo.edit.change.ClipboardChange
 import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.change.MeshChange
+import org.umamo.edit.change.ModifierChange
 import org.umamo.edit.change.WeightChange
 import org.umamo.edit.clipboard.ExistingMesh
 import org.umamo.edit.clipboard.MatchingParameters
@@ -28,6 +29,9 @@ import org.umamo.edit.weight.bindParameters
 import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierOwner
+import org.umamo.runtime.modifier.ModifierUse
 import org.umamo.ui.l10n.ProvideAppLocale
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_default_form_set
@@ -35,6 +39,13 @@ import org.umamo.ui.resources.history_lattice_reset_to_default
 import org.umamo.ui.resources.history_mesh_paste
 import org.umamo.ui.resources.history_mesh_reset_to_default
 import org.umamo.ui.resources.history_mesh_reset_to_uv_shape
+import org.umamo.ui.resources.history_modifier_add
+import org.umamo.ui.resources.history_modifier_export
+import org.umamo.ui.resources.history_modifier_move
+import org.umamo.ui.resources.history_modifier_remove
+import org.umamo.ui.resources.history_modifier_rename
+import org.umamo.ui.resources.history_modifier_setting
+import org.umamo.ui.resources.history_modifier_viewport
 import org.umamo.ui.resources.history_object_cut
 import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_pose_reset_to_default
@@ -337,6 +348,45 @@ class NoticeTextTest {
 			assertTrue(toolRowLabels.none { (key, label) -> label == key || label.isEmpty() }, "every row of a tool has a label: $toolRowLabels")
 			assertEquals(toolRowLabels.size, toolRowLabels.values.distinct().size, "and no two share one: $toolRowLabels")
 			assertTrue(subsetLabels.none { label -> label in subsetKeys } && subsetLabels.distinct().size == 2, "as has each choice of groups: $subsetLabels")
+		}
+
+	/** Each modifier edit has a History label of its own, and the two switches do not share one. */
+	@Test
+	fun eachModifierEditReadsItsOwnHistoryLabel() =
+		runComposeUiTest {
+			val owner = ModifierOwner.Drawable(DrawableId("a"))
+			val modifierId = ModifierId("subdivide")
+			val changes =
+				listOf(
+					ModifierChange.Add(owner, modifierId),
+					ModifierChange.Remove(owner, modifierId),
+					ModifierChange.Rename(owner, modifierId, "Name"),
+					ModifierChange.Move(owner, modifierId, 0),
+					ModifierChange.Switch(owner, modifierId, ModifierUse.Viewport, isOn = false),
+					ModifierChange.Switch(owner, modifierId, ModifierUse.Export, isOn = false),
+					ModifierChange.SetSetting(owner, modifierId, "levels"),
+				)
+			var labels = emptyList<String>()
+			var labelTexts = emptyList<String>()
+
+			setContent {
+				labels = changes.map { change -> changeLabel(change.labelKey) }
+				labelTexts =
+					listOf(
+						stringResource(Res.string.history_modifier_add),
+						stringResource(Res.string.history_modifier_remove),
+						stringResource(Res.string.history_modifier_rename),
+						stringResource(Res.string.history_modifier_move),
+						stringResource(Res.string.history_modifier_viewport),
+						stringResource(Res.string.history_modifier_export),
+						stringResource(Res.string.history_modifier_setting),
+					)
+			}
+
+			waitForIdle()
+
+			assertEquals(labelTexts, labels)
+			assertEquals(labels.size, labels.distinct().size, "no two share one: $labels")
 		}
 
 	/** Object clipboard notices and History labels resolve to distinct localized strings. */

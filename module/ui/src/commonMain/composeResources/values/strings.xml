@@ -710,6 +710,13 @@
 	<string name="history_weight_limit_total">Limit Total Weights</string>
 	<string name="history_weight_bind">Bind to Bones</string>
 	<string name="history_weight_automatic">Automatic Weights from Bones</string>
+	<string name="history_modifier_add">Add Modifier</string>
+	<string name="history_modifier_remove">Remove Modifier</string>
+	<string name="history_modifier_rename">Rename Modifier</string>
+	<string name="history_modifier_move">Move Modifier</string>
+	<string name="history_modifier_viewport">Toggle Modifier in Viewport</string>
+	<string name="history_modifier_export">Toggle Modifier in Exports</string>
+	<string name="history_modifier_setting">Change Modifier Setting</string>
 	<string name="history_lattice_subdivide">Subdivide Lattice</string>
 	<string name="history_deformer_add_warp">Add Warp Deformer</string>
 	<string name="history_deformer_add_bone">Add Bone</string>

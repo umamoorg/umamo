@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.StateFlow
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierOwner
 
 /**
  * Persistent, un-snapshotted tool settings carried across mode switches and saved sessions: cursors,
@@ -221,6 +223,20 @@ interface SessionToolSettings {
 	 * @param Set<DeformerId> locked     The deformers whose groups are locked.
 	 */
 	fun setLockedVertexGroups(drawableId: DrawableId, locked: Set<DeformerId>)
+
+	/**
+	 * The modifier last made active on each object.  Entries outlive removed modifiers so undo finds them, and a reader
+	 * checks that the object still has the modifier.  Not snapshotted or marked dirty.
+	 */
+	val activeModifiers: StateFlow<Map<ModifierOwner, ModifierId>>
+
+	/**
+	 * Makes a modifier its object's active one; a write that changes nothing publishes nothing.
+	 *
+	 * @param ModifierOwner owner      The object that holds it.
+	 * @param ModifierId    modifierId The modifier.
+	 */
+	fun setActiveModifier(owner: ModifierOwner, modifierId: ModifierId)
 
 	/**
 	 * Controller slot per parameter (1 to [CONTROLLER_SLOT_COUNT]).  Entries outlive deleted parameters

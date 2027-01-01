@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierOwner
 
 /**
  * Backing implementation of [SessionToolSettings], seeded from [SessionViewState] when a session is
@@ -74,6 +76,11 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 
 	/** The active and locked vertex groups per drawable (see [SessionToolSettings.vertexGroups]). */
 	override val vertexGroups: StateFlow<Map<DrawableId, VertexGroupState>> = mutableVertexGroups.asStateFlow()
+
+	private val mutableActiveModifiers = MutableStateFlow<Map<ModifierOwner, ModifierId>>(emptyMap())
+
+	/** The modifier last made active on each object (see [SessionToolSettings.activeModifiers]). */
+	override val activeModifiers: StateFlow<Map<ModifierOwner, ModifierId>> = mutableActiveModifiers.asStateFlow()
 
 	private val mutableControllerSlots = MutableStateFlow<Map<ParameterId, Int>>(emptyMap())
 
@@ -334,6 +341,16 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 		val states = mutableVertexGroups.value
 
 		mutableVertexGroups.value = states + (drawableId to rewrite(states[drawableId] ?: VertexGroupState()))
+	}
+
+	/**
+	 * Makes [modifierId] the active modifier of [owner].
+	 *
+	 * @param ModifierOwner owner      The object that holds it.
+	 * @param ModifierId    modifierId The modifier.
+	 */
+	override fun setActiveModifier(owner: ModifierOwner, modifierId: ModifierId) {
+		mutableActiveModifiers.value += (owner to modifierId)
 	}
 
 	/**
