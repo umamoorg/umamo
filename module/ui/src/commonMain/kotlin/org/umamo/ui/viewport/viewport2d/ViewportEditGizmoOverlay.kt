@@ -40,6 +40,7 @@ import org.umamo.ui.viewport.gizmo.BrushStrokeEffects
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
+import org.umamo.ui.viewport.gizmo.dropLatchesWithNothingToEdit
 import org.umamo.ui.viewport.rememberShownBrush
 import org.umamo.ui.viewport.resyncAfterElementGesture
 
@@ -154,8 +155,8 @@ fun ViewportEditGizmoOverlay(
 	}
 
 	if (liveGeometry.isEmpty()) {
-		LaunchedEffect(armedBrush) {
-			putDownBrushWithNothingToEdit(areaId, session)
+		LaunchedEffect(activeOperator, activeSelectTool, armedBrush) {
+			dropLatchesWithNothingToEdit(areaId, session, "notice.edit.noEditableGeometry")
 		}
 
 		return

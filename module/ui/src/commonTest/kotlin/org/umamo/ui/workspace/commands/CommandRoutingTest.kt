@@ -181,9 +181,9 @@ class CommandRoutingTest {
 		assertNull(routing.selectToolArea(null), "no document arms nothing")
 	}
 
-	/** A UV editor with nothing to show arms no select tool, also from a surface passed in, and a viewport is never asked. */
+	/** Verifies an empty UV editor rejects select tools and transforms (hovered or explicit) without querying viewports. */
 	@Test
-	fun selectToolNeedsAUvEditorThatShowsSomething() {
+	fun aUvEditorTakesToolsOnlyWhileItShowsSomething() {
 		var shown = false
 		val askedOf = ArrayList<String>()
 		val routing =
@@ -202,14 +202,20 @@ class CommandRoutingTest {
 			shown = false
 			assertNull(routing.selectToolArea(session), "$mode mode")
 			assertNull(aimed.selectToolArea(session), "$mode mode")
+			assertNull(routing.transformTarget(), "$mode mode")
+			assertNull(aimed.transformTarget(), "$mode mode")
 
 			shown = true
 			assertEquals(uvArea, routing.selectToolArea(session), "$mode mode")
 			assertEquals("uv-2", aimed.selectToolArea(session), "$mode mode")
+			assertEquals(TransformTarget.Uv(uvArea), routing.transformTarget(), "$mode mode")
+			assertEquals(TransformTarget.Uv("uv-2"), aimed.transformTarget(), "$mode mode")
 		}
 
 		shown = false
-		assertEquals(viewportArea, routing.aimedAt(HoveredSurface(viewportArea, SpaceKind.Viewport2D)).selectToolArea(commandFixtureSession(EditorMode.Object)))
+		val overViewport = routing.aimedAt(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+		assertEquals(viewportArea, overViewport.selectToolArea(commandFixtureSession(EditorMode.Object)))
+		assertEquals(TransformTarget.Viewport(viewportArea), overViewport.transformTarget())
 		assertEquals(setOf(uvArea, "uv-2"), askedOf.toSet())
 	}
 

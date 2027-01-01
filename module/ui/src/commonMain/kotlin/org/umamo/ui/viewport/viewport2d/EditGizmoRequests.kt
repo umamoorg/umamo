@@ -7,9 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorSession
-import org.umamo.edit.NoticePlacement
 import org.umamo.edit.TargetShape
-import org.umamo.edit.transform.brushArmedIn
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.transform.ElementEditStage
 import org.umamo.ui.transform.runToShape
@@ -113,23 +111,6 @@ internal suspend fun collectEditGizmoRequests(
 			}
 		}
 	}
-}
-
-/**
- * Puts down a brush armed in [areaId] while nothing the session edits is drawn, with the notice the requests answer
- * with.  The overlay that would paint with it is not mounted then, so an armed brush would only keep the wheel from
- * zooming.
- *
- * @param String        areaId  The overlay's area.
- * @param EditorSession session The session holding the brush.
- */
-internal fun putDownBrushWithNothingToEdit(areaId: String, session: EditorSession) {
-	if (!session.brushArmedIn(areaId)) {
-		return
-	}
-
-	session.clearBrush()
-	session.emitNotice("notice.edit.noEditableGeometry", NoticePlacement.NearCursor)
 }
 
 /**

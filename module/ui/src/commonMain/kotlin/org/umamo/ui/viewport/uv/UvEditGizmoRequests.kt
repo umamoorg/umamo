@@ -7,16 +7,15 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.NoticePlacement
 import org.umamo.edit.UvSnapKind
 import org.umamo.edit.transform.UvEditFrame
-import org.umamo.edit.transform.brushArmedIn
 import org.umamo.edit.transform.mirrorSelectedUvs
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
+import org.umamo.ui.viewport.gizmo.dropLatchesWithNothingToEdit
 import org.umamo.ui.viewport.gizmo.editableGeometryOrNotice
 import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
 
@@ -103,11 +102,10 @@ private fun UvSnapKind.readsShownMeshes(): Boolean =
 	}
 
 /**
- * Drops a UV operator latched in [areaId], or a select tool or brush armed there, while the area's surface holds none
- * of the edit's meshes, with the notice the requests answer with.  The overlay handlers that would resolve them
- * are not mounted over such a surface, so leaving them armed would block pan and zoom until Escape.
+ * Clears any UV operator, select tool, or brush latched in [areaId] when the displayed surface has no editable
+ * meshes, emitting the corresponding notice ([dropLatchesWithNothingToEdit]).
  *
- * @param String        areaId  The overlay's area.
+ * @param String        areaId  The overlay's area id.
  * @param EditorSession session The session owning the latches.
  */
 internal fun dropUvEditLatchesWithNothingToEdit(areaId: String, session: EditorSession) {
@@ -115,25 +113,5 @@ internal fun dropUvEditLatchesWithNothingToEdit(areaId: String, session: EditorS
 		return
 	}
 
-	val operatorHere = session.activeUvOperator.value?.areaId == areaId
-	val toolHere = session.activeSelectTool.value?.areaId == areaId
-	val brushHere = session.brushArmedIn(areaId)
-
-	if (!operatorHere && !toolHere && !brushHere) {
-		return
-	}
-
-	if (operatorHere) {
-		session.clearUvOperator()
-	}
-
-	if (toolHere) {
-		session.clearSelectTool()
-	}
-
-	if (brushHere) {
-		session.clearBrush()
-	}
-
-	session.emitNotice("notice.uv.noEditableGeometry", NoticePlacement.NearCursor)
+	dropLatchesWithNothingToEdit(areaId, session, "notice.uv.noEditableGeometry")
 }
