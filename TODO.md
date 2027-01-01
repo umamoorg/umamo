@@ -7,26 +7,29 @@
 * GPU glue: multi-pair seam vertices (deferred 2026-06-21)
 * Android GLES renderer backend (deferred 2026-06-21)
 
-## WORK STEPS - 2026-11-30
+## WORK STEPS - 2027-01-01
 1.) (Everything required for glue, deformers, and so on.)
 2.) UMA Format - Mostly done, a few final pieces to go through.  I'm leaving it "unfinished" as pre-v1.0 for the format until Umamo 1.0 is ready to release.
 
-## 0.7.0 Goals - January
-1.) Rotation Deformer Gizmos and Editing
-2.) Proper Bone and Skeleton System
-3.) Copy Paste System
-4.) Brush/Tool Backend Machinery.  See: https://github.com/umamoorg/umamo/pull/376
-5.) Modifiers - Generate -> Mirror - This will also seed being able to mirror things along with other potential modifiers.
+### 0.7.0 Goals - January
+1.) ~~Rotation Deformer Gizmos and Editing~~
+2.) ~~Proper Bone and Skeleton System~~
+3.) ~~Copy Paste System~~
+4.) ~~Brush/Tool Backend Machinery.~~
+5.) Modifiers - docs/plan/modifiers.md
+6.) Origins - docs/plan/object-origins.md
+7.) Mirror - (Modifiers -> Generate -> Mirror)
 
 ### 0.8.0 Goals - March
 1.) Glue Editing - Anything that is not bones, leftover from 0.7.0 work.
-2.) 3D Bones, Bones Part 2 (skeleton-system-2.md)
-3.) Automatic File Backup
+2.) BRUSH-7
+3.) 3D Bones, Bones Part 2 (skeleton-system-2.md)
+4.) Automatic File Backup
 
 ### 0.9.0 Goals - April
-1.) Android Tablet Work - I expect that this will take up a good portion of time since it needs the build system, render layer, UI adjustments, and pen input work.
-2.) Pen Input Work
-3.) Physics
+1.) Pen Input Work, BRUSH-8
+2.) Physics
+3.) Android Tablet Work - I expect that this will take up a good portion of time since it needs the build system, render layer, UI adjustments, and pen input work.
 
 ### 0.10.0 Goals - May
 1.) Automatic mesh rework.
@@ -130,7 +133,7 @@
 
 ## All Objects
 * Mint origin position and rotation on import and creation.
-	* Origin is ased on Blender's concept.  Every object in Blender has an origin which starts as centroid, but can be moved to another location.  Right now we have the canvas position for every object, but if the user moves an object they may not remember where it was before.  Having an origin gives them that option.
+	* Origin is ased on Blender's concept.  Every object in Blender has an origin which starts as centroid, but can be moved to another location.  Right now we have the canvas position for every object, but if the user moves an object they may not remember where it was before.  Having an origin gives them that option along with the ability to set the origin.
 	* Rotation is the same as above how Blender does it.  Rotation also is changing the displayed size since it measures the bounding box size upright relative to the world axes and not relative to the object itself.
 
 ## Warp Deformers and Probably Drawables and Parts Too
